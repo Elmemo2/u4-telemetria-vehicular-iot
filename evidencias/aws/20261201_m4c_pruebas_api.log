@@ -1,0 +1,43 @@
+﻿JWT_SECRET_KEY presente en la Lambda: OK (no se imprime)
+token JWT de prueba generado en memoria: OK (no se imprime)
+
+== health sin datos ==
+GET /api/health
+HTTP 200 (esperado 200)
+respuesta: {"service": "U4 API", "version": "4.0.0", "status": "degraded", "cloud": "ok", "mqtt": "down", "db": "ok"}
+
+== status sin token ==
+GET /api/vehicle/status
+HTTP 401 (esperado 401)
+respuesta: {"success": false, "message": "Falta el token de sesion."}
+
+== status con token invalido ==
+GET /api/vehicle/status
+HTTP 401 (esperado 401)
+respuesta: {"success": false, "message": "Token invalido: token ilegible."}
+
+== status con token, tabla vacia ==
+GET /api/vehicle/status
+HTTP 200 (esperado 200)
+respuesta: {"vehicleStatus": "SIN_CONEXION", "rpm": 0, "speed": 0, "temperature": 0, "voltage": 0.0, "fuel": 0, "engineStatus": "SIN_DATOS", "capabilities": {}, "timestamp": 0, "source": "none", "offline": true}
+
+item sintetico publicado para la prueba: ts=1796097155273, seq=2
+item sintetico en DynamoDB: OK
+
+== health con dato fresco ==
+GET /api/health
+HTTP 200 (esperado 200)
+respuesta: {"service": "U4 API", "version": "4.0.0", "status": "ok", "cloud": "ok", "mqtt": "ok", "db": "ok"}
+
+== status con token y datos ==
+GET /api/vehicle/status
+HTTP 200 (esperado 200)
+respuesta: {"vehicleStatus": "CONECTADO", "rpm": 1850, "speed": 62, "temperature": 87, "voltage": 13.8, "fuel": 0, "engineStatus": "NORMAL", "capabilities": {"fuel": false, "rpm": true, "speed": true, "temperature": true, "voltage": true}, "timestamp": 1796097155273, "source": "dynamodb", "offline": false}
+
+== history con token y datos ==
+GET /api/vehicle/history?limit=3
+HTTP 200 (esperado 200)
+respuesta: [{"id": 1796097155273, "rpm": 1850, "speed": 62, "temperature": 87, "voltage": 13.8, "fuel": 0, "vehicle_status": "CONECTADO", "engine_status": "NORMAL", "created_at": "2026-12-01T03:52:35.273000+00:00"}]
+
+item de prueba borrado; items en u4_telemetry: 0
+M4c API: OK

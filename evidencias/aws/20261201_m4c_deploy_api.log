@@ -1,0 +1,22 @@
+﻿Cuenta 712643178940, tabla u4_telemetry
+Rol de la funcion:
+  rol: LabRole (ya confia en lambda.amazonaws.com)
+Funcion Lambda:
+  paquete: 3732 B
+  funcion creada: u4-api (python3.12)
+API Gateway:
+  API creada: rkamr9kuq5
+  ruta: GET /api/health
+  ruta: GET /api/vehicle/status
+  ruta: GET /api/vehicle/history
+  ruta: OPTIONS /api/health
+  ruta: OPTIONS /api/vehicle/status
+  ruta: OPTIONS /api/vehicle/history
+  stage $default creado
+  permiso de API Gateway agregado
+
+Listo. URL base para la app Android:
+  https://rkamr9kuq5.execute-api.us-east-1.amazonaws.com/
+
+Prueba rapida:
+  curl "https://rkamr9kuq5.execute-api.us-east-1.amazonaws.com/api/health"

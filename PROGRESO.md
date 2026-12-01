@@ -6,9 +6,9 @@ repositorio.
 
 - **Repositorio:** `UNIDAD 4/Entregables`, rama `main`, sin remoto.
 - **Alcance:** firmware ESP32 + AWS + API + app Android + documentación.
-- **Estado:** M1, M2 y M3 cerrados; M4a (recursos AWS nuevos) cerrado; M4b
-  (publicación sintética, build y prueba real del ESP32 con `x`) cerrado; M4c
-  (Lambda y API) pendiente de aprobación.
+- **Estado:** M1, M2 y M3 cerrados; M4a (recursos AWS nuevos), M4b (publicación
+  real del ESP32) y M4c (Lambda y API) cerrados; M4d (prueba en emulador)
+  pendiente.
 
 ## 1. Decisiones
 
@@ -364,19 +364,55 @@ Al terminar cada verificación se borran los items de prueba de
 - Tras la publicación real del ESP32 con `x`: item borrado, tabla en 0
   (`TABLA LIMPIA OK`).
 
-## 7. Pendiente después de M4b
+## 7. M4c — Lambda y API Gateway (01-12-2026)
 
-1. Desplegar `u4-api` con `JWT_SECRET_KEY` en variable de entorno (M4c).
-2. Probar `/api/health`, `/api/vehicle/status` con y sin token y
-   `/api/vehicle/history`.
-3. 4C-1: tabla `u4_users`, registro/login y throttle; después cambiar la URL
+| Recurso | Valor |
+|---|---|
+| Lambda | `u4-api`, Python 3.12, 256 MB, timeout 10 s |
+| Rol de la Lambda | `LabRole` |
+| Paquete | 3 732 B (`lambda_function.py` + `dynamodb_repo.py`) |
+| API Gateway | HTTP API `u4-api`, id `rkamr9kuq5` |
+| URL base | `https://rkamr9kuq5.execute-api.us-east-1.amazonaws.com/` |
+| Rutas | `GET /api/health`, `GET /api/vehicle/status`, `GET /api/vehicle/history` y `OPTIONS` |
+| JWT | `JWT_SECRET_KEY` en variable de entorno de la Lambda |
+
+El secreto JWT se generó aleatorio, se pasó solo como variable de entorno al
+ejecutar `deploy_api.py` y quedó guardado en la configuración de la Lambda. No
+se imprimió, no se escribió en el repositorio y no se creó `codigo/.env`.
+
+### 7.1 Pruebas contra la nube
+
+| Prueba | Resultado |
+|---|---|
+| `GET /api/health` sin datos | 200, `status=degraded`, `cloud=ok`, `db=ok`, `mqtt=down` |
+| `GET /api/vehicle/status` sin token | 401, “Falta el token de sesion.” |
+| `GET /api/vehicle/status` con token inválido | 401, “Token invalido: token ilegible.” |
+| `GET /api/vehicle/status` con JWT y tabla vacía | 200, `source=none`, `offline=true` |
+| `GET /api/health` con dato fresco | 200, `status=ok`, `mqtt=ok` |
+| `GET /api/vehicle/status` con JWT y datos | 200, `source=dynamodb`, `rpm=1850`, `speed=62`, `temperature=87`, `voltage=13.8`, `capabilities.fuel=false` |
+| `GET /api/vehicle/history?limit=3` con JWT | 200, lista con el item más reciente primero |
+| Limpieza | item sintético borrado; `u4_telemetry` en 0 items |
+
+Para la prueba con datos se publicó un item sintético por `iot-data`, se
+consultó la API y luego se borró. El token de prueba se generó en memoria a
+partir del secreto leído de la configuración de la Lambda; ni el secreto ni el
+token se guardaron en archivos.
+
+Evidencia: `evidencias/aws/20261201_m4c_deploy_api.log` y
+`evidencias/aws/20261201_m4c_pruebas_api.log`.
+
+## 8. Pendiente después de M4c
+
+1. M4d: probar la app en emulador sin cambiar código (AVD, instalación,
+   captura, logcat, `com.example.u4`, etiqueta “U4”, pantalla de login).
+2. 4C-1: tabla `u4_users`, registro/login y throttle; después cambiar la URL
    base de la app.
-4. Alertas sonora y visual y prueba con el vehículo.
-5. Exportar una copia local de la tabla de la Unidad 3 antes de eliminarla. La
+3. Alertas sonora y visual y prueba con el vehículo.
+4. Exportar una copia local de la tabla de la Unidad 3 antes de eliminarla. La
    eliminación de recursos antiguos se hace solo con autorización y después de
    validar U4.
 
-## 8. Evidencias
+## 9. Evidencias
 
 ```
 evidencias/
@@ -392,7 +428,9 @@ evidencias/
 │  ├─ 20261201_m4a_cert_key_match.log
 │  ├─ 20261201_m4b_publicacion_sintetica.log
 │  ├─ 20261201_m4b_tabla_limpia.log
-│  └─ 20261201_m4b_esp32_x_verificacion.log
+│  ├─ 20261201_m4b_esp32_x_verificacion.log
+│  ├─ 20261201_m4c_deploy_api.log
+│  └─ 20261201_m4c_pruebas_api.log
 └─ esp32/
    ├─ 20261201_pio_stage3_u4.log
    ├─ 20261201_m4b_pio_stage3.log
@@ -401,7 +439,7 @@ evidencias/
    └─ 20261201_validate_telemetry_selftest_u4.log
 ```
 
-## 9. Commits
+## 10. Commits
 
 M3:
 
