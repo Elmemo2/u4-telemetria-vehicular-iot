@@ -1,0 +1,61 @@
+﻿
+== OPTIONS /api/login ==
+OPTIONS /api/login -> HTTP 204 (esperado 204)
+respuesta: 
+access-control-allow-methods: None
+
+== health ==
+GET /api/health -> HTTP 200 (esperado 200)
+respuesta: {"service": "U4 API", "version": "4.1.0", "status": "degraded", "cloud": "ok", "mqtt": "down", "db": "ok"}
+
+== status sin token ==
+GET /api/vehicle/status -> HTTP 401 (esperado 401)
+respuesta: {"success": false, "message": "Falta el token de sesion."}
+
+== registro ==
+POST /api/register -> HTTP 201 (esperado 201)
+respuesta: {"success": true, "message": "Usuario registrado correctamente.", "user": {"id": "123456785", "nombre": "Usuario Prueba 4C1", "rut": "123456785"}}
+
+== registro duplicado ==
+POST /api/register -> HTTP 409 (esperado 409)
+respuesta: {"success": false, "message": "Este RUT ya esta registrado."}
+
+== registro RUT invalido ==
+POST /api/register -> HTTP 400 (esperado 400)
+respuesta: {"success": false, "message": "El RUT ingresado no es valido."}
+
+== registro password corta ==
+POST /api/register -> HTTP 400 (esperado 400)
+respuesta: {"success": false, "message": "La contrasena debe tener al menos 6 caracteres."}
+
+campos en u4_users: ['created_at', 'iterations', 'nombre', 'password_hash', 'rut', 'salt']
+password_hash presente y distinto de la contrasena: OK
+nombre: Usuario Prueba 4C1 | iterations: 600000
+
+== login password incorrecta ==
+POST /api/login -> HTTP 401 (esperado 401)
+respuesta: {"success": false, "message": "RUT o contrasena incorrectos."}
+
+== login correcto ==
+POST /api/login -> HTTP 200 (esperado 200)
+respuesta: {"success": true, "message": "Inicio de sesion exitoso.", "user": {"id": "123456785", "nombre": "Usuario Prueba 4C1", "rut": "123456785"}, "token": "<redactado>", "access_token": "<redactado>"}
+token recibido: OK (no se imprime)
+
+== status con token de login ==
+GET /api/vehicle/status -> HTTP 200 (esperado 200)
+respuesta: {"vehicleStatus": "SIN_CONEXION", "rpm": 0, "speed": 0, "temperature": 0, "voltage": 0.0, "fuel": 0, "engineStatus": "SIN_DATOS", "capabilities": {}, "timestamp": 0, "source": "none", "offline": true}
+
+== history con token de login ==
+GET /api/vehicle/history?limit=3 -> HTTP 200 (esperado 200)
+respuesta: []
+
+== status con token alterado ==
+GET /api/vehicle/status -> HTTP 401 (esperado 401)
+respuesta: {"success": false, "message": "Token invalido: firma invalida."}
+
+== throttling login (60 peticiones simultaneas) ==
+codigos: {401: 51, 429: 9}
+throttling activo: OK (429 presente)
+
+usuario de prueba borrado: OK
+4C-1 API usuarios: OK

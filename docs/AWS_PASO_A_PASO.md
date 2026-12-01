@@ -88,36 +88,46 @@ Verificación en la consola:
 ## 5. Lambda y API Gateway
 
 ```powershell
+python codigo\aws\setup_users.py
 $env:JWT_SECRET_KEY = "<secreto-largo-aleatorio>"
 python codigo\aws\deploy_api.py
 ```
 
-El script empaqueta `lambda_function.py` y `dynamodb_repo.py`; crea o actualiza
-la función `u4-api` y la HTTP API `u4-api` con las rutas:
+`setup_users.py` crea la tabla `u4_users`. El secreto JWT debe ser el mismo en
+cada despliegue; si se cambia, los tokens anteriores dejan de valer. El script
+empaqueta `lambda_function.py`, `dynamodb_repo.py` y `users_repo.py`; crea o
+actualiza la función `u4-api` y la HTTP API `u4-api` con las rutas:
 
 - `GET /api/health`
+- `POST /api/register`
+- `POST /api/login`
 - `GET /api/vehicle/status`
 - `GET /api/vehicle/history`
 - `OPTIONS` para CORS
 
-La URL base resultante se usa en la app Android. No se cambia la URL de la app
-hasta cerrar 4C-1 (login/registro), para no dejar el login apuntando a una API
-que aún no lo implementa.
+La URL base resultante (`https://rkamr9kuq5.execute-api.us-east-1.amazonaws.com/`)
+es la que usa la app Android por defecto. También se puede cambiar desde la
+pantalla de ajustes de la app.
 
 ## 6. Usuarios (4C-1)
 
-La tabla `u4_users` se crea en la etapa 4C-1 con:
+La tabla `u4_users` se crea con `setup_users.py`:
 
-- Partition key `username` (String).
-- Atributos `password_hash`, `salt`, `created_at`.
+- Partition key `rut` (String): RUT normalizado, sin puntos ni guion y con DV.
+- Atributos `nombre`, `password_hash`, `salt`, `iterations` y `created_at`.
+- La contraseña se guarda con PBKDF2-HMAC-SHA256, sal aleatoria de 16 bytes y
+  600 000 iteraciones; nunca en claro.
 
-Rutas nuevas:
+Rutas:
 
-- `POST /api/register`
-- `POST /api/login`
+- `POST /api/register`: valida nombre, RUT y contraseña; responde 201 y el
+  usuario público, o 409 si el RUT ya existe.
+- `POST /api/login`: responde 200 con `token` y `access_token` (JWT HS256 de
+  12 h) o 401 si las credenciales son incorrectas.
 
-El hash debe ser compatible con el formato de la app. El secreto JWT se lee de
-`JWT_SECRET_KEY` en la Lambda; nunca se escribe en el código.
+El secreto JWT se lee de `JWT_SECRET_KEY` en la Lambda; nunca se escribe en el
+código. El throttling de API Gateway limita login a 2 req/s (burst 5) y
+registro a 1 req/s (burst 3); al superarlo responde 429.
 
 ## 7. Prueba punta a punta
 

@@ -7,8 +7,10 @@ repositorio.
 - **Repositorio:** `UNIDAD 4/Entregables`, rama `main`, sin remoto.
 - **Alcance:** firmware ESP32 + AWS + API + app Android + documentación.
 - **Estado:** M1, M2 y M3 cerrados; M4a (recursos AWS nuevos), M4b (publicación
-  real del ESP32) y M4c (Lambda y API) cerrados; M4d (prueba en emulador)
-  pendiente.
+  real del ESP32), M4c (Lambda y API) y M4d (prueba en emulador) cerrados;
+  4C-1 (tabla `u4_users`, registro/login y throttling) cerrado en la API y en
+  pruebas locales/nube. Falta la prueba de registro/login desde la app y luego
+  alertas y pruebas con el vehículo.
 
 ## 1. Decisiones
 
@@ -21,7 +23,7 @@ repositorio.
 | Regla | `u4_telemetry_a_dynamodb`, SQL `FROM 'u4/telemetry/+'` |
 | Thing / política | `esp32-u4-01` / `U4-ESP32-Policy` |
 | Lambda / API | `u4-api` |
-| Usuarios | `u4_users` (se implementa en 4C-1) |
+| Usuarios | `u4_users` (clave `rut`; PBKDF2-HMAC-SHA256; JWT HS256) |
 | HMAC | `U4_HMAC_KEY` con valor nuevo, solo en `secrets.h` local y entorno |
 | Android | `applicationId com.example.u4`; namespace y paquete Kotlin `com.example.eva2` |
 | Comandos | Cancelados: el actuador es el teléfono (sonido + aviso visual) |
@@ -401,22 +403,92 @@ token se guardaron en archivos.
 Evidencia: `evidencias/aws/20261201_m4c_deploy_api.log` y
 `evidencias/aws/20261201_m4c_pruebas_api.log`.
 
-## 8. Pendiente después de M4c
+## 8. M4d — Prueba de la app en emulador (01-12-2026)
 
-1. M4d: probar la app en emulador sin cambiar código (AVD, instalación,
-   captura, logcat, `com.example.u4`, etiqueta “U4”, pantalla de login).
-2. 4C-1: tabla `u4_users`, registro/login y throttle; después cambiar la URL
-   base de la app.
-3. Alertas sonora y visual y prueba con el vehículo.
-4. Exportar una copia local de la tabla de la Unidad 3 antes de eliminarla. La
+| Ítem | Valor |
+|---|---|
+| AVD | `Medium_Phone` (Android 37.1, x86_64) |
+| Emulador | `emulator-5554`, headless, GPU `swiftshader_indirect` |
+| APK | `app-debug.apk`, 68 975 500 B |
+| Instalación | `adb install -r` → `Success` |
+| Paquete | `com.example.u4` (`versionName 1.0`) |
+| Etiqueta | `U4` |
+| Actividad | `com.example.u4/com.example.eva2.MainActivity` |
+| Arranque | `COLD`, `TotalTime 7 481 ms` |
+| Logcat | sin `FATAL EXCEPTION` ni errores de la app |
+
+La app abrió en la pantalla de login con el logo U4 y los campos RUT y
+contraseña. Captura: `evidencias/android/20261201_m4d_login.png`.
+
+Evidencias: `evidencias/android/20261201_m4d_emulator.log`,
+`..._m4d_install_apk.log`, `..._m4d_launch.log` y `..._m4d_logcat.txt`.
+
+## 9. 4C-1 — Usuarios, registro/login y throttling (01-12-2026)
+
+| Recurso | Valor |
+|---|---|
+| Tabla | `u4_users`, clave `rut` (String), `PAY_PER_REQUEST` |
+| Atributos | `nombre`, `password_hash`, `salt`, `iterations`, `created_at` |
+| Hash | PBKDF2-HMAC-SHA256, sal de 16 B, 600 000 iteraciones |
+| JWT | HS256, 12 h, `iss=u4-api`, `sub=rut` |
+| Rutas | `POST /api/register`, `POST /api/login` |
+| Throttling | login 2 req/s (burst 5); registro 1 req/s (burst 3) |
+| Paquete Lambda | 6 455 B (`lambda_function.py`, `dynamodb_repo.py`, `users_repo.py`) |
+
+El RUT se normaliza sin puntos ni guion y con DV en mayúscula. La contraseña
+nunca se guarda ni se devuelve en claro; la respuesta pública solo incluye
+`id`, `nombre` y `rut`.
+
+### 9.1 Pruebas locales y contra la nube
+
+| Prueba | Resultado |
+|---|---|
+| Registro válido | 201, usuario en `u4_users` con hash y sal |
+| Registro duplicado | 409, “Este RUT ya está registrado.” |
+| RUT inválido | 400 |
+| Contraseña corta | 400 |
+| Login con contraseña incorrecta | 401 |
+| Login válido | 200 con `token` y `access_token` iguales |
+| Status con token del login | 200, `source=none` con tabla vacía |
+| History con token del login | 200, lista vacía |
+| Token alterado | 401, “firma invalida” |
+| Throttling | 60 logins simultáneos → 51×401 y **9×429** |
+| Limpieza | usuario de prueba borrado; `u4_users` sin el RUT de prueba |
+
+Las pruebas locales usan un repositorio falso y no tocan AWS:
+`codigo/aws/test_api_lambda.py`. Las pruebas de nube generan el token con el
+login real, lo usan en `Authorization: Bearer` y lo redactan en la evidencia.
+
+Evidencias: `evidencias/aws/20261201_4c1_crear_tabla_usuarios.log`,
+`..._4c1_deploy_api.log`, `..._4c1_test_api_lambda.log` y
+`..._4c1_pruebas_api.log`.
+
+## 10. Pendiente después de 4C-1
+
+1. Probar registro/login desde la app Android con la URL de API Gateway
+   (en curso).
+2. Alertas sonora y visual y prueba con el vehículo.
+3. Exportar una copia local de la tabla de la Unidad 3 antes de eliminarla. La
    eliminación de recursos antiguos se hace solo con autorización y después de
    validar U4.
+4. Completar informe, video y documentación final.
 
-## 9. Evidencias
+## 11. Evidencias
 
 ```
 evidencias/
-├─ android/20261201_gradle_assembleDebug_u4.log
+├─ android/
+│  ├─ 20261201_gradle_assembleDebug_u4.log
+│  ├─ 20261201_m4d_emulator.log
+│  ├─ 20261201_m4d_emulator_err.log
+│  ├─ 20261201_m4d_install_apk.log
+│  ├─ 20261201_m4d_launch.log
+│  ├─ 20261201_m4d_logcat.txt
+│  ├─ 20261201_m4d_login.png
+│  ├─ 20261201_4c2_gradle_assembleDebug.log
+│  ├─ 20261201_4c2_install_apk.log
+│  ├─ 20261201_4c2_emulator.log
+│  └─ 20261201_4c2_emulator_err.log
 ├─ aws/
 │  ├─ 20261201_test_api_lambda_u4.log
 │  ├─ 20261201_policy_template_u4.log
@@ -430,7 +502,11 @@ evidencias/
 │  ├─ 20261201_m4b_tabla_limpia.log
 │  ├─ 20261201_m4b_esp32_x_verificacion.log
 │  ├─ 20261201_m4c_deploy_api.log
-│  └─ 20261201_m4c_pruebas_api.log
+│  ├─ 20261201_m4c_pruebas_api.log
+│  ├─ 20261201_4c1_crear_tabla_usuarios.log
+│  ├─ 20261201_4c1_deploy_api.log
+│  ├─ 20261201_4c1_test_api_lambda.log
+│  └─ 20261201_4c1_pruebas_api.log
 └─ esp32/
    ├─ 20261201_pio_stage3_u4.log
    ├─ 20261201_m4b_pio_stage3.log
@@ -439,7 +515,7 @@ evidencias/
    └─ 20261201_validate_telemetry_selftest_u4.log
 ```
 
-## 10. Commits
+## 12. Commits
 
 M3:
 

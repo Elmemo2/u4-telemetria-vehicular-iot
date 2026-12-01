@@ -27,6 +27,10 @@ SECRET = "secreto-de-prueba-no-real"
 os.environ["JWT_SECRET_KEY"] = SECRET
 os.environ["DEVICE_ID"] = "esp32-u4-01"
 os.environ["TABLE_NAME"] = "u4_telemetry"
+os.environ["USERS_TABLE"] = "u4_users"
+# Iteraciones bajas solo para que la prueba local sea rapida; produccion usa
+# el valor de la variable de entorno de la Lambda.
+os.environ["PASSWORD_ITERATIONS"] = "1000"
 
 sys.path.insert(0, str(LAMBDA_DIR))
 
@@ -56,6 +60,19 @@ class RepoFalso:
         return [self.ultimo for _ in range(min(limit, 3))]
 
 
+class UsersFalso:
+    def __init__(self):
+        self.items = {}
+
+    def get(self, rut):
+        return self.items.get(rut)
+
+    def create(self, item):
+        if item["rut"] in self.items:
+            raise api.UserExistsError("RUT ya registrado")
+        self.items[item["rut"]] = item
+
+
 def b64(datos: bytes) -> str:
     return base64.urlsafe_b64encode(datos).rstrip(b"=").decode("ascii")
 
@@ -73,7 +90,7 @@ def token(exp_delta=3600, secreto=SECRET):
     return f"{cabecera}.{cuerpo}.{b64(firma)}"
 
 
-def evento(ruta, metodo="GET", token_valor=None, query=None):
+def evento(ruta, metodo="GET", token_valor=None, query=None, body=None):
     headers = {}
     if token_valor:
         headers["authorization"] = f"Bearer {token_valor}"
@@ -81,12 +98,15 @@ def evento(ruta, metodo="GET", token_valor=None, query=None):
         "rawPath": ruta,
         "headers": headers,
         "queryStringParameters": query,
+        "body": json.dumps(body) if isinstance(body, dict) else body,
+        "isBase64Encoded": False,
         "requestContext": {"http": {"method": metodo}},
     }
 
 
 def main() -> int:
     api._repo = RepoFalso()
+    api._users = UsersFalso()
     fallos = []
 
     def comprobar(nombre, condicion, detalle=""):
@@ -140,6 +160,70 @@ def main() -> int:
     comprobar("2 items", len(lista) == 2, len(lista))
     comprobar("created_at", "created_at" in lista[0], lista[0])
     comprobar("X-Data-Source", r["headers"]["X-Data-Source"] == "dynamodb", r["headers"])
+
+    print("Registro:")
+    r = api.handler(
+        evento("/api/register", metodo="POST", body={"rut": "11.111.111-1", "password": "clave-segura-123"}),
+        None,
+    )
+    comprobar("400 sin nombre", r["statusCode"] == 400, r["statusCode"])
+
+    r = api.handler(
+        evento("/api/register", metodo="POST", body={"nombre": "Prueba", "rut": "11.111.111-2", "password": "clave-segura-123"}),
+        None,
+    )
+    comprobar("400 RUT invalido", r["statusCode"] == 400, r["statusCode"])
+
+    r = api.handler(
+        evento("/api/register", metodo="POST", body={"nombre": "Prueba", "rut": "11.111.111-1", "password": "123"}),
+        None,
+    )
+    comprobar("400 password corta", r["statusCode"] == 400, r["statusCode"])
+
+    registro = {"nombre": "Usuario Prueba", "rut": "11.111.111-1", "password": "clave-segura-123"}
+    r = api.handler(evento("/api/register", metodo="POST", body=registro), None)
+    cuerpo = json.loads(r["body"])
+    comprobar("201", r["statusCode"] == 201, r["statusCode"])
+    comprobar("success", cuerpo["success"] is True, cuerpo)
+    comprobar("rut normalizado", cuerpo["user"]["rut"] == "111111111", cuerpo)
+    item = api._users.items["111111111"]
+    comprobar("password no en claro", item["password_hash"] != registro["password"], item.keys())
+    comprobar("sin campo password", "password" not in item, item.keys())
+    comprobar("salt", len(item["salt"]) >= 32, item.get("salt"))
+    comprobar("hash no en respuesta", "password_hash" not in cuerpo, cuerpo)
+
+    r = api.handler(evento("/api/register", metodo="POST", body=registro), None)
+    comprobar("409 duplicado", r["statusCode"] == 409, r["statusCode"])
+
+    print("Login:")
+    r = api.handler(
+        evento("/api/login", metodo="POST", body={"rut": "11.111.111-1", "password": "incorrecta"}),
+        None,
+    )
+    comprobar("401 password mala", r["statusCode"] == 401, r["statusCode"])
+
+    r = api.handler(
+        evento("/api/login", metodo="POST", body={"rut": "22.222.222-2", "password": "clave-segura-123"}),
+        None,
+    )
+    comprobar("401 usuario inexistente", r["statusCode"] == 401, r["statusCode"])
+
+    r = api.handler(
+        evento("/api/login", metodo="POST", body={"rut": "11.111.111-1", "password": "clave-segura-123"}),
+        None,
+    )
+    login = json.loads(r["body"])
+    comprobar("200 login", r["statusCode"] == 200, r["statusCode"])
+    comprobar("success login", login["success"] is True, login)
+    comprobar("token", bool(login.get("token")), login.keys())
+    comprobar("access_token", login.get("token") == login.get("access_token"), login.keys())
+    comprobar("user login", login["user"]["nombre"] == "Usuario Prueba", login)
+    comprobar("sin password login", "password_hash" not in login, login)
+
+    r = api.handler(
+        evento("/api/vehicle/status", token_valor=login["token"]), None
+    )
+    comprobar("200 status con token login", r["statusCode"] == 200, r["statusCode"])
 
     print("Ruta desconocida:")
     r = api.handler(evento("/api/nada"), None)

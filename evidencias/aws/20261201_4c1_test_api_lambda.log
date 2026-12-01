@@ -1,0 +1,49 @@
+﻿Salud:
+  OK  200
+  OK  status ok
+  OK  cloud ok
+  OK  mqtt ok (dato fresco)
+Sin token:
+  OK  401
+Token valido:
+  OK  200
+  OK  rpm
+  OK  voltage
+  OK  timestamp
+  OK  capabilities
+  OK  source
+Token expirado:
+  OK  401 expirado
+Token con firma alterada:
+  OK  401 firma
+Historial:
+  OK  200
+  OK  2 items
+  OK  created_at
+  OK  X-Data-Source
+Registro:
+  OK  400 sin nombre
+  OK  400 RUT invalido
+  OK  400 password corta
+  OK  201
+  OK  success
+  OK  rut normalizado
+  OK  password no en claro
+  OK  sin campo password
+  OK  salt
+  OK  hash no en respuesta
+  OK  409 duplicado
+Login:
+  OK  401 password mala
+  OK  401 usuario inexistente
+  OK  200 login
+  OK  success login
+  OK  token
+  OK  access_token
+  OK  user login
+  OK  sin password login
+  OK  200 status con token login
+Ruta desconocida:
+  OK  404
+
+Todas las comprobaciones pasaron.

@@ -1,11 +1,12 @@
-"""Despliega la API de lectura de U4 en Lambda + API Gateway (Etapa 4B).
+"""Despliega la API de U4 en Lambda + API Gateway (Etapa 4C).
 
 Crea o actualiza:
 
 - Funcion Lambda `u4-api` (Python) con el codigo de aws/lambda/api/.
 - Rol de ejecucion (LabRole si confia en lambda.amazonaws.com; si no, uno propio).
-- API Gateway HTTP API con las rutas /api/health, /api/vehicle/status y
-  /api/vehicle/history.
+- API Gateway HTTP API con las rutas /api/health, /api/register, /api/login,
+  /api/vehicle/status y /api/vehicle/history.
+- Throttling en API Gateway para login y registro.
 
 Uso (desde la raiz del entregable):
     python codigo\\aws\\deploy_api.py
@@ -48,9 +49,12 @@ FUNCTION_NAME = "u4-api"
 API_NAME = "u4-api"
 ROLE_NAME = "U4-Api-Lambda-Role"
 TABLE_NAME = "u4_telemetry"
+USERS_TABLE = "u4_users"
 DEVICE_ID = "esp32-u4-01"
 RUNTIMES = ["python3.12", "python3.11", "python3.10"]
 FRESH_WINDOW_S = "120"
+JWT_TTL_S = "43200"
+PASSWORD_ITERATIONS = "600000"
 
 TRUST_POLICY = {
     "Version": "2012-10-17",
@@ -65,16 +69,20 @@ TRUST_POLICY = {
 
 CORS = {
     "AllowOrigins": ["*"],
-    "AllowMethods": ["GET", "OPTIONS"],
+    "AllowMethods": ["GET", "POST", "OPTIONS"],
     "AllowHeaders": ["Content-Type", "Authorization"],
     "MaxAge": 3600,
 }
 
 RUTAS = [
     "GET /api/health",
+    "POST /api/register",
+    "POST /api/login",
     "GET /api/vehicle/status",
     "GET /api/vehicle/history",
     "OPTIONS /api/health",
+    "OPTIONS /api/register",
+    "OPTIONS /api/login",
     "OPTIONS /api/vehicle/status",
     "OPTIONS /api/vehicle/history",
 ]
@@ -102,6 +110,7 @@ def construir_zip() -> bytes:
         zf.write(LAMBDA_DIR / "lambda_function.py", "lambda_function.py")
         # Se empaqueta el mismo modulo que usa Flask: contrato identico.
         zf.write(REPO_DIR / "dynamodb_repo.py", "dynamodb_repo.py")
+        zf.write(REPO_DIR / "users_repo.py", "users_repo.py")
     return buffer.getvalue()
 
 
@@ -119,7 +128,7 @@ def trust_allows(role: dict, servicio: str) -> bool:
     return False
 
 
-def asegurar_rol(iam, table_arn: str, account: str) -> str:
+def asegurar_rol(iam, table_arn: str, users_table_arn: str, account: str) -> str:
     try:
         lab = iam.get_role(RoleName="LabRole")["Role"]
         if trust_allows(lab, "lambda.amazonaws.com"):
@@ -163,8 +172,12 @@ def asegurar_rol(iam, table_arn: str, account: str) -> str:
                     },
                     {
                         "Effect": "Allow",
-                        "Action": ["dynamodb:Query", "dynamodb:GetItem"],
-                        "Resource": table_arn,
+                        "Action": [
+                            "dynamodb:Query",
+                            "dynamodb:GetItem",
+                            "dynamodb:PutItem",
+                        ],
+                        "Resource": [table_arn, users_table_arn],
                     },
                 ],
             }
@@ -279,6 +292,31 @@ def asegurar_api(apigw, lambda_arn: str, account: str) -> str:
         if error.response["Error"]["Code"] != "ConflictException":
             raise
 
+    # Limita el abuso de login/registro sin afectar las lecturas normales.
+    try:
+        apigw.update_stage(
+            ApiId=api_id,
+            StageName="$default",
+            AutoDeploy=True,
+            DefaultRouteSettings={
+                "ThrottlingBurstLimit": 50,
+                "ThrottlingRateLimit": 20,
+            },
+            RouteSettings={
+                "POST /api/login": {
+                    "ThrottlingBurstLimit": 5,
+                    "ThrottlingRateLimit": 2,
+                },
+                "POST /api/register": {
+                    "ThrottlingBurstLimit": 3,
+                    "ThrottlingRateLimit": 1,
+                },
+            },
+        )
+        print("  throttling: login 2 req/s (burst 5), registro 1 req/s (burst 3)")
+    except ClientError as error:
+        print(f"  aviso: no se pudo configurar throttling: {error}")
+
     try:
         boto3.client("lambda", region_name=REGION).add_permission(
             FunctionName=FUNCTION_NAME,
@@ -301,6 +339,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--function", default=FUNCTION_NAME)
     parser.add_argument("--table", default=TABLE_NAME)
+    parser.add_argument("--users-table", default=USERS_TABLE)
     parser.add_argument("--device-id", default=DEVICE_ID)
     args = parser.parse_args()
 
@@ -320,15 +359,21 @@ def main() -> int:
     try:
         account = sts.get_caller_identity()["Account"]
         table_arn = dynamodb.describe_table(TableName=args.table)["Table"]["TableArn"]
-        print(f"Cuenta {account}, tabla {args.table}")
+        users_table_arn = dynamodb.describe_table(TableName=args.users_table)["Table"][
+            "TableArn"
+        ]
+        print(f"Cuenta {account}, tabla {args.table}, usuarios {args.users_table}")
 
         print("Rol de la funcion:")
-        role_arn = asegurar_rol(iam, table_arn, account)
+        role_arn = asegurar_rol(iam, table_arn, users_table_arn, account)
 
         entorno = {
             "TABLE_NAME": args.table,
+            "USERS_TABLE": args.users_table,
             "DEVICE_ID": args.device_id,
             "JWT_SECRET_KEY": jwt_secret,
+            "JWT_TTL_S": JWT_TTL_S,
+            "PASSWORD_ITERATIONS": PASSWORD_ITERATIONS,
             "FRESH_WINDOW_S": FRESH_WINDOW_S,
             # AWS_REGION lo inyecta Lambda: no se puede definir como variable
             # propia (el servicio la rechaza como clave reservada).

@@ -1,18 +1,21 @@
-"""API de lectura de U4 sobre Lambda + API Gateway HTTP API (Etapa 4B).
+"""API de U4 sobre Lambda + API Gateway HTTP API (Etapa 4C).
 
-Sirve los mismos endpoints que consume la app Android:
+Sirve los endpoints que consume la app Android:
 
-    GET /api/health
-    GET /api/vehicle/status
-    GET /api/vehicle/history?limit=50
+    GET  /api/health
+    POST /api/register
+    POST /api/login
+    GET  /api/vehicle/status
+    GET  /api/vehicle/history?limit=50
 
 Los datos salen de DynamoDB (tabla `u4_telemetry`), que llena la regla de
-AWS IoT. La conversion item -> JSON de la app se reutiliza desde
-`dynamodb_repo.py` (se empaqueta junto a este archivo) para no duplicar el
-contrato.
+AWS IoT. Los usuarios viven en `u4_users`; la contrasena se guarda con
+PBKDF2-HMAC-SHA256 (nunca en claro). La conversion item -> JSON de la app se
+reutiliza desde `dynamodb_repo.py` y `users_repo.py` (se empaquetan junto a
+este archivo) para no duplicar el contrato.
 
-Autenticacion: JWT HS256 emitido por /api/login. Se valida la
-firma y la expiracion con la libreria estandar, sin dependencias extra.
+Autenticacion: JWT HS256 emitido por /api/login. Se valida la firma y la
+expiracion con la libreria estandar, sin dependencias extra.
 """
 
 import base64
@@ -26,23 +29,34 @@ from typing import Any, Dict, Optional, Tuple
 import boto3
 
 from dynamodb_repo import DynamoTelemetryRepo, to_api_history, to_api_status
+from users_repo import (
+    UserExistsError,
+    UserRepo,
+    hash_password,
+    is_valid_rut,
+    normalize_rut,
+    verify_password,
+)
 
 TABLE_NAME = os.environ.get("TABLE_NAME", "u4_telemetry")
+USERS_TABLE = os.environ.get("USERS_TABLE", "u4_users")
 REGION = os.environ.get("AWS_REGION", "us-east-1")
 DEVICE_ID = os.environ.get("DEVICE_ID", "esp32-u4-01")
 JWT_SECRET = os.environ.get("JWT_SECRET_KEY", "")
+JWT_TTL_S = int(os.environ.get("JWT_TTL_S", "43200"))
 # Si el ultimo dato es mas viejo que esto, el dispositivo se considera caido.
 FRESH_WINDOW_S = int(os.environ.get("FRESH_WINDOW_S", "120"))
-API_VERSION = "4.0.0"
+API_VERSION = "4.1.0"
 
 CORS_HEADERS = {
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Headers": "Content-Type,Authorization",
-    "Access-Control-Allow-Methods": "GET,OPTIONS",
+    "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
     "Content-Type": "application/json",
 }
 
 _repo: Optional[DynamoTelemetryRepo] = None
+_users: Optional[UserRepo] = None
 
 
 def repo() -> DynamoTelemetryRepo:
@@ -50,6 +64,13 @@ def repo() -> DynamoTelemetryRepo:
     if _repo is None:
         _repo = DynamoTelemetryRepo(TABLE_NAME, REGION)
     return _repo
+
+
+def users() -> UserRepo:
+    global _users
+    if _users is None:
+        _users = UserRepo(USERS_TABLE, REGION)
+    return _users
 
 
 def default_status() -> Dict[str, Any]:
@@ -119,6 +140,138 @@ def _token_del_evento(event: Dict[str, Any]) -> str:
     return ""
 
 
+def _b64url_encode(datos: bytes) -> str:
+    return base64.urlsafe_b64encode(datos).rstrip(b"=").decode("ascii")
+
+
+def _json_body(event: Dict[str, Any]) -> Dict[str, Any]:
+    raw = event.get("body") or ""
+    if event.get("isBase64Encoded"):
+        raw = base64.b64decode(raw).decode("utf-8")
+    if not raw.strip():
+        raise ValueError("cuerpo vacio")
+    datos = json.loads(raw)
+    if not isinstance(datos, dict):
+        raise ValueError("el cuerpo debe ser un objeto JSON")
+    return datos
+
+
+def issue_jwt(rut: str, nombre: str) -> str:
+    if not JWT_SECRET:
+        raise RuntimeError("JWT_SECRET_KEY no configurado")
+    ahora = int(time.time())
+    cabecera = _b64url_encode(
+        json.dumps({"alg": "HS256", "typ": "JWT"}, separators=(",", ":")).encode()
+    )
+    claims = _b64url_encode(
+        json.dumps(
+            {
+                "sub": rut,
+                "nombre": nombre,
+                "iat": ahora,
+                "exp": ahora + JWT_TTL_S,
+                "iss": "u4-api",
+            },
+            separators=(",", ":"),
+            ensure_ascii=False,
+        ).encode("utf-8")
+    )
+    entrada = f"{cabecera}.{claims}"
+    firma = hmac.new(
+        JWT_SECRET.encode("utf-8"), entrada.encode("ascii"), hashlib.sha256
+    ).digest()
+    return f"{entrada}.{_b64url_encode(firma)}"
+
+
+def _public_user(item: Dict[str, Any]) -> Dict[str, str]:
+    return {
+        "id": str(item.get("rut", "")),
+        "nombre": str(item.get("nombre", "")),
+        "rut": str(item.get("rut", "")),
+    }
+
+
+def _error(codigo: int, mensaje: str):
+    return _respuesta(codigo, {"success": False, "message": mensaje})
+
+
+def register_user(event: Dict[str, Any]):
+    try:
+        body = _json_body(event)
+    except (ValueError, json.JSONDecodeError):
+        return _error(400, "El cuerpo de la solicitud no es JSON valido.")
+
+    nombre = str(body.get("nombre", "")).strip()
+    rut = normalize_rut(body.get("rut", ""))
+    password = str(body.get("password", ""))
+
+    if not nombre:
+        return _error(400, "El nombre es obligatorio.")
+    if not is_valid_rut(rut):
+        return _error(400, "El RUT ingresado no es valido.")
+    if len(password) < 6:
+        return _error(400, "La contrasena debe tener al menos 6 caracteres.")
+    if len(password) > 128:
+        return _error(400, "La contrasena es demasiado larga.")
+
+    item = {
+        "rut": rut,
+        "nombre": nombre,
+        "created_at": int(time.time() * 1000),
+        **hash_password(password),
+    }
+    try:
+        users().create(item)
+    except UserExistsError:
+        return _error(409, "Este RUT ya esta registrado.")
+    except Exception:
+        return _error(503, "No se pudo guardar el usuario. Intenta nuevamente.")
+
+    return _respuesta(
+        201,
+        {
+            "success": True,
+            "message": "Usuario registrado correctamente.",
+            "user": _public_user(item),
+        },
+    )
+
+
+def login_user(event: Dict[str, Any]):
+    try:
+        body = _json_body(event)
+    except (ValueError, json.JSONDecodeError):
+        return _error(400, "El cuerpo de la solicitud no es JSON valido.")
+
+    rut = normalize_rut(body.get("rut", ""))
+    password = str(body.get("password", ""))
+    if not is_valid_rut(rut) or not password:
+        return _error(401, "RUT o contrasena incorrectos.")
+
+    try:
+        item = users().get(rut)
+    except Exception:
+        return _error(503, "No se pudo consultar el usuario. Intenta nuevamente.")
+    if item is None or not verify_password(password, item):
+        return _error(401, "RUT o contrasena incorrectos.")
+
+    try:
+        token = issue_jwt(rut, str(item.get("nombre", "")))
+    except RuntimeError:
+        return _error(503, "La API no tiene configurado el secreto JWT.")
+
+    return _respuesta(
+        200,
+        {
+            "success": True,
+            "message": "Inicio de sesion exitoso.",
+            "user": _public_user(item),
+            "token": token,
+            "access_token": token,
+        },
+    )
+
+
 def health() -> Dict[str, Any]:
     resultado = {"cloud": "down", "mqtt": "down", "db": "down"}
     ultimo = None
@@ -168,6 +321,12 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
 
     if ruta == "/api/health" and metodo == "GET":
         return _respuesta(200, health())
+
+    if ruta == "/api/register" and metodo == "POST":
+        return register_user(event)
+
+    if ruta == "/api/login" and metodo == "POST":
+        return login_user(event)
 
     if ruta in ("/api/vehicle/status", "/api/vehicle/history") and metodo == "GET":
         token = _token_del_evento(event)

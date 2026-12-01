@@ -1,0 +1,7 @@
+﻿[i] cuenta 712643178940 / arn:aws:sts::712643178940:assumed-role/voclabs/user5509486=guillermo.correa02@inacapmail.cl
+[..] creando tabla u4_users
+[ok] tabla u4_users activa
+[ok] clave: [('rut', 'HASH')]
+[ok] ARN: arn:aws:dynamodb:us-east-1:712643178940:table/u4_users
+
+Listo. Tabla de usuarios: u4_users
