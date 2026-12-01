@@ -224,13 +224,13 @@ void setup() {
 
   Serial.println();
   Serial.println("# =============================================");
-  Serial.println("# EVA3 - Etapa 2: JSON real desde OBD-II");
+  Serial.println("# U4 - Etapa 2: JSON real desde OBD-II");
   Serial.printf("# Firmware: %s\n", STAGE2_VERSION);
   Serial.println("# Imprime el JSON por serie; aun no publica en AWS.");
   Serial.println("# Necesita WiFi para sincronizar la hora (ts epoch).");
   Serial.println("# =============================================");
 
-  sequencePrefs.begin("eva3seq", false);
+  sequencePrefs.begin("u4seq", false);
   sequenceNumber = sequencePrefs.getUInt("seq", 0);
   Serial.printf("# secuencia persistida: %lu\n", static_cast<unsigned long>(sequenceNumber));
 

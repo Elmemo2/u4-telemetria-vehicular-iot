@@ -1,4 +1,4 @@
-"""Modelo y validación de la telemetría de EVA3."""
+"""Modelo y validación de la telemetría de U4."""
 import hashlib
 import hmac as hmac_lib
 import time
@@ -177,7 +177,7 @@ def parse_telemetry(
     )
 
     if not hmac_key:
-        raise ValidationError("EVA3_HMAC_KEY no está configurada")
+        raise ValidationError("U4_HMAC_KEY no está configurada")
 
     expected = hmac_lib.new(
         hmac_key.encode("utf-8"),

@@ -15,7 +15,7 @@
 // Etapa 3: lectura OBD-II real + publicacion en AWS IoT Core.
 //
 // Flujo: ELM327 (Bluetooth) -> ObdSnapshot -> JSON con HMAC (Etapa 2) ->
-// MQTT/TLS 8883 con certificado X.509 -> topico eva3/telemetry/esp32-eva3-01.
+// MQTT/TLS 8883 con certificado X.509 -> topico u4/telemetry/esp32-u4-01.
 //
 // Si no hay WiFi, NTP o certificados, la lectura OBD sigue funcionando y el
 // JSON se imprime por el monitor serie; nunca se publican datos inventados.
@@ -308,13 +308,13 @@ void setup() {
 
   Serial.println();
   Serial.println("# =============================================");
-  Serial.println("# EVA3 - Etapa 3: publicacion en AWS IoT Core");
+  Serial.println("# U4 - Etapa 3: publicacion en AWS IoT Core");
   Serial.printf("# Firmware: %s\n", STAGE3_VERSION);
   Serial.printf("# Endpoint: %s:%d\n", AWS_IOT_HOST, AWS_IOT_PORT);
   Serial.printf("# Topico  : %s\n", TOPIC_TELEMETRY);
   Serial.println("# =============================================");
 
-  sequencePrefs.begin("eva3seq", false);
+  sequencePrefs.begin("u4seq", false);
   sequenceNumber = sequencePrefs.getUInt("seq", 0);
   Serial.printf("# secuencia persistida: %lu\n", static_cast<unsigned long>(sequenceNumber));
 

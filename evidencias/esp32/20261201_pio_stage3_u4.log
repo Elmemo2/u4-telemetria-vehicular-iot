@@ -1,0 +1,131 @@
+﻿Processing stage3 (platform: espressif32; board: esp32dev; framework: arduino)
+--------------------------------------------------------------------------------
+Verbose mode can be enabled via `-v, --verbose` option
+CONFIGURATION: https://docs.platformio.org/page/boards/espressif32/esp32dev.html
+PLATFORM: Espressif 32 (7.1.0) > Espressif ESP32 Dev Module
+HARDWARE: ESP32 240MHz, 320KB RAM, 4MB Flash
+DEBUG: Current (cmsis-dap) External (cmsis-dap, esp-bridge, esp-prog, iot-bus-jtag, jlink, minimodule, olimex-arm-usb-ocd, olimex-arm-usb-ocd-h, olimex-arm-usb-tiny-h, olimex-jtag-tiny, tumpa)
+PACKAGES: 
+ - framework-arduinoespressif32 @ 3.20017.241212+sha.dcc1105b 
+ - tool-esptoolpy @ 2.41100.260830 (4.11.0) 
+ - toolchain-xtensa-esp32 @ 8.4.0+2021r2-patch5
+LDF: Library Dependency Finder -> https://bit.ly/configure-pio-ldf
+LDF Modes: Finder ~ chain, Compatibility ~ soft
+Found 35 compatible libraries
+Scanning dependencies...
+Dependency Graph
+|-- PubSubClient @ 2.8.0
+|-- ArduinoJson @ 7.4.3
+|-- Preferences @ 2.0.0
+|-- WiFi @ 2.0.0
+|-- WiFiClientSecure @ 2.0.0
+|-- BluetoothSerial @ 2.0.0
+Building in release mode
+prepare_file([".pio\build\stage3\root-ca.pem.txt.o"], ["certs\root-ca.pem"])
+prepare_file([".pio\build\stage3\device.crt.pem.txt.o"], ["certs\device.crt.pem"])
+Converting .pio\build\stage3\root-ca.pem.txt.o
+prepare_file([".pio\build\stage3\device.key.pem.txt.o"], ["certs\device.key.pem"])
+Converting .pio\build\stage3\device.crt.pem.txt.o
+Converting .pio\build\stage3\device.key.pem.txt.o
+revert_original_file([".pio\build\stage3\device.crt.pem.txt.o"], ["certs\device.crt.pem"])
+revert_original_file([".pio\build\stage3\root-ca.pem.txt.o"], ["certs\root-ca.pem"])
+revert_original_file([".pio\build\stage3\device.key.pem.txt.o"], ["certs\device.key.pem"])
+Compiling .pio\build\stage3\src\aws_iot.cpp.o
+Compiling .pio\build\stage3\src\main_stage3.cpp.o
+Compiling .pio\build\stage3\src\obd_elm327.cpp.o
+Compiling .pio\build\stage3\src\telemetry_json.cpp.o
+Building .pio\build\stage3\bootloader.bin
+Generating partitions .pio\build\stage3\partitions.bin
+esptool.py v4.11.0
+Creating esp32 image...
+Merged 1 ELF section
+Successfully created esp32 image.
+Compiling .pio\build\stage3\libf92\PubSubClient\PubSubClient.cpp.o
+Compiling .pio\build\stage3\lib864\Preferences\Preferences.cpp.o
+Compiling .pio\build\stage3\lib73a\WiFi\WiFi.cpp.o
+Compiling .pio\build\stage3\lib73a\WiFi\WiFiAP.cpp.o
+Compiling .pio\build\stage3\lib73a\WiFi\WiFiClient.cpp.o
+Compiling .pio\build\stage3\lib73a\WiFi\WiFiGeneric.cpp.o
+Compiling .pio\build\stage3\lib73a\WiFi\WiFiMulti.cpp.o
+Archiving .pio\build\stage3\libf92\libPubSubClient.a
+Compiling .pio\build\stage3\lib73a\WiFi\WiFiSTA.cpp.o
+Archiving .pio\build\stage3\lib864\libPreferences.a
+Compiling .pio\build\stage3\lib73a\WiFi\WiFiScan.cpp.o
+Compiling .pio\build\stage3\lib73a\WiFi\WiFiServer.cpp.o
+Compiling .pio\build\stage3\lib73a\WiFi\WiFiUdp.cpp.o
+Compiling .pio\build\stage3\libfcf\WiFiClientSecure\WiFiClientSecure.cpp.o
+Compiling .pio\build\stage3\libfcf\WiFiClientSecure\esp_crt_bundle.c.o
+Compiling .pio\build\stage3\libfcf\WiFiClientSecure\ssl_client.cpp.o
+Compiling .pio\build\stage3\lib0ca\BluetoothSerial\BTAddress.cpp.o
+Compiling .pio\build\stage3\lib0ca\BluetoothSerial\BTAdvertisedDeviceSet.cpp.o
+Compiling .pio\build\stage3\lib0ca\BluetoothSerial\BTScanResultsSet.cpp.o
+Compiling .pio\build\stage3\lib0ca\BluetoothSerial\BluetoothSerial.cpp.o
+Compiling .pio\build\stage3\FrameworkArduino\Esp.cpp.o
+Archiving .pio\build\stage3\lib73a\libWiFi.a
+Compiling .pio\build\stage3\FrameworkArduino\FirmwareMSC.cpp.o
+Compiling .pio\build\stage3\FrameworkArduino\FunctionalInterrupt.cpp.o
+Compiling .pio\build\stage3\FrameworkArduino\HWCDC.cpp.o
+Compiling .pio\build\stage3\FrameworkArduino\HardwareSerial.cpp.o
+Compiling .pio\build\stage3\FrameworkArduino\IPAddress.cpp.o
+Archiving .pio\build\stage3\libfcf\libWiFiClientSecure.a
+Compiling .pio\build\stage3\FrameworkArduino\IPv6Address.cpp.o
+Compiling .pio\build\stage3\FrameworkArduino\MD5Builder.cpp.o
+Compiling .pio\build\stage3\FrameworkArduino\Print.cpp.o
+Compiling .pio\build\stage3\FrameworkArduino\Stream.cpp.o
+Compiling .pio\build\stage3\FrameworkArduino\StreamString.cpp.o
+Archiving .pio\build\stage3\lib0ca\libBluetoothSerial.a
+Compiling .pio\build\stage3\FrameworkArduino\Tone.cpp.o
+Compiling .pio\build\stage3\FrameworkArduino\USB.cpp.o
+Compiling .pio\build\stage3\FrameworkArduino\USBCDC.cpp.o
+Compiling .pio\build\stage3\FrameworkArduino\USBMSC.cpp.o
+Compiling .pio\build\stage3\FrameworkArduino\WMath.cpp.o
+Compiling .pio\build\stage3\FrameworkArduino\WString.cpp.o
+Compiling .pio\build\stage3\FrameworkArduino\base64.cpp.o
+Compiling .pio\build\stage3\FrameworkArduino\cbuf.cpp.o
+Compiling .pio\build\stage3\FrameworkArduino\esp32-hal-adc.c.o
+Compiling .pio\build\stage3\FrameworkArduino\esp32-hal-bt.c.o
+Compiling .pio\build\stage3\FrameworkArduino\esp32-hal-cpu.c.o
+Compiling .pio\build\stage3\FrameworkArduino\esp32-hal-dac.c.o
+Compiling .pio\build\stage3\FrameworkArduino\esp32-hal-gpio.c.o
+Compiling .pio\build\stage3\FrameworkArduino\esp32-hal-i2c-slave.c.o
+Compiling .pio\build\stage3\FrameworkArduino\esp32-hal-i2c.c.o
+Compiling .pio\build\stage3\FrameworkArduino\esp32-hal-ledc.c.o
+Compiling .pio\build\stage3\FrameworkArduino\esp32-hal-matrix.c.o
+Compiling .pio\build\stage3\FrameworkArduino\esp32-hal-misc.c.o
+Compiling .pio\build\stage3\FrameworkArduino\esp32-hal-psram.c.o
+Compiling .pio\build\stage3\FrameworkArduino\esp32-hal-rgb-led.c.o
+Compiling .pio\build\stage3\FrameworkArduino\esp32-hal-rmt.c.o
+Compiling .pio\build\stage3\FrameworkArduino\esp32-hal-sigmadelta.c.o
+Compiling .pio\build\stage3\FrameworkArduino\esp32-hal-spi.c.o
+Compiling .pio\build\stage3\FrameworkArduino\esp32-hal-time.c.o
+Compiling .pio\build\stage3\FrameworkArduino\esp32-hal-timer.c.o
+Compiling .pio\build\stage3\FrameworkArduino\esp32-hal-tinyusb.c.o
+Compiling .pio\build\stage3\FrameworkArduino\esp32-hal-touch.c.o
+Compiling .pio\build\stage3\FrameworkArduino\esp32-hal-uart.c.o
+Compiling .pio\build\stage3\FrameworkArduino\firmware_msc_fat.c.o
+Compiling .pio\build\stage3\FrameworkArduino\libb64\cdecode.c.o
+Compiling .pio\build\stage3\FrameworkArduino\libb64\cencode.c.o
+Compiling .pio\build\stage3\FrameworkArduino\main.cpp.o
+Compiling .pio\build\stage3\FrameworkArduino\stdlib_noniso.c.o
+Compiling .pio\build\stage3\FrameworkArduino\wiring_pulse.c.o
+Compiling .pio\build\stage3\FrameworkArduino\wiring_shift.c.o
+Archiving .pio\build\stage3\libFrameworkArduino.a
+Linking .pio\build\stage3\firmware.elf
+Retrieving maximum program size .pio\build\stage3\firmware.elf
+Checking size .pio\build\stage3\firmware.elf
+Advanced Memory Usage is available via "PlatformIO Home > Project Inspect"
+RAM:   [==        ]  18.7% (used 61124 bytes from 327680 bytes)
+Flash: [=====     ]  52.8% (used 1662197 bytes from 3145728 bytes)
+Building .pio\build\stage3\firmware.bin with action:
+  "$PYTHONEXE" "$OBJCOPY" --chip esp32 elf2image --flash_mode ${__get_board_flash_mode(__env__)} --flash_freq ${__get_board_f_image(__env__)} --flash_size 4MB --elf-sha256-offset 0xb0 -o $TARGET $SOURCES
+Building .pio\build\stage3\firmware.bin
+esptool.py v4.11.0
+Creating esp32 image...
+Merged 27 ELF sections
+Successfully created esp32 image.
+========================= [SUCCESS] Took 43.19 seconds =========================
+
+Environment    Status    Duration
+-------------  --------  ------------
+stage3         SUCCESS   00:00:43.194
+========================= 1 succeeded in 00:00:43.194 =========================

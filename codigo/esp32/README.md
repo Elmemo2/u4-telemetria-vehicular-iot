@@ -1,186 +1,138 @@
-# ESP32 — EVA3
+# ESP32 — U4
 
-Proyecto PlatformIO con cuatro entornos:
+Firmware PlatformIO del ESP32. Lee el ELM327 por Bluetooth Classic, consulta
+PIDs OBD-II reales y publica telemetría en AWS IoT Core por MQTT/TLS.
 
-| Entorno | Uso |
+## Compilar
+
+```powershell
+cd codigo\esp32
+pio run -e stage3
+```
+
+El entorno `stage3` es el que se entrega. Los entornos `stage1` y `stage2` se
+conservan para depurar el enlace OBD y el JSON sin AWS.
+
+## Grabar
+
+```powershell
+pio run -e stage3 -t upload --upload-port COM8
+pio device monitor --port COM8 --baud 115200
+```
+
+No se graba automáticamente en ninguna fase de la copia: el comando de carga se
+ejecuta a mano cuando el hardware está conectado.
+
+## Configuración
+
+`src/config.h` contiene los valores no secretos:
+
+| Constante | Valor U4 |
 |---|---|
-| `stage3` | **Etapa 3 (actual):** JSON real + publicación en AWS IoT Core (MQTT/TLS 8883, X.509) |
-| `stage2` | Etapa 2: JSON real desde OBD-II + `capabilities`, validable por Serial |
-| `stage1` | Etapa 1: ESP32 ↔ ELM327 por Bluetooth Classic, lecturas reales por Serial |
-| `esp32dev` | Firmware heredado de la Unidad 3 (telemetría simulada + MQTT), se conserva como referencia |
+| `DEVICE_ID` | `esp32-u4-01` |
+| `TOPIC_TELEMETRY` | `u4/telemetry/esp32-u4-01` |
+| `TOPIC_COMMANDS` | `u4/commands/esp32-u4-01` (reservado) |
+| `TOPIC_ACKS` | `u4/acks/esp32-u4-01` (reservado) |
+| `TOPIC_STATUS` | `u4/status/esp32-u4-01` (reservado) |
+| `OBD_BT_LOCAL_NAME` | `ESP32-U4` |
+| `STAGE3_VERSION` | `1.6.0-u4` |
 
-## 0.1 Etapa 3 — publicación en AWS IoT Core
+`src/secrets.h` no se versiona. Se crea a partir de `src/secrets.example.h` y
+contiene:
 
-Archivos:
+- `WIFI_SSID` / `WIFI_PASSWORD`
+- `MQTT_HOST`, `MQTT_PORT`, `MQTT_USER`, `MQTT_PASSWORD` (solo si se usa el
+  broker local de laboratorio)
+- `U4_HMAC_KEY`: clave HMAC-SHA256 de la Unidad 4. No se escribe en documentos
+  ni se commitea.
 
-- `src/aws_iot.h` / `.cpp`: cliente MQTT/TLS con certificado X.509, reintento
-  exponencial (3–30 s) y contadores de publicación.
-- `src/main_stage3.cpp`: lectura OBD + JSON + publicación cada 10 s.
-- `src/config.h`: endpoint, puerto, clientId, keepalive y buffer MQTT.
-- `certs/root-ca.pem`, `certs/device.crt.pem`, `certs/device.key.pem`: se
-  incrustan en el binario (`board_build.embed_txtfiles`).
+## Certificados
 
-Preparar el certificado (ver `../aws/README.md`, sección 7):
+El firmware incrusta los PEM con `board_build.embed_txtfiles`:
 
-```powershell
-python codigo\aws\setup_esp32_thing.py
+| Archivo | Uso |
+|---|---|
+| `certs/root-ca.pem` | Amazon Root CA 1 |
+| `certs/device.crt.pem` | certificado del thing `esp32-u4-01` |
+| `certs/device.key.pem` | clave privada ECC P-256 |
+
+Se generan con `python codigo\aws\setup_esp32_thing.py --ecc`. Los archivos
+`PLACEHOLDER_CERTS_NO_USAR.txt` y los certificados con `CN=PLACEHOLDER-NO-USAR-*`
+solo sirven para compilar: no conectan a AWS y no deben grabarse en el ESP32.
+
+## Contrato del JSON
+
+Cada mensaje publicado en `u4/telemetry/esp32-u4-01` tiene:
+
+```json
+{
+  "deviceId": "esp32-u4-01",
+  "ts": 1796092810627,
+  "seq": 1,
+  "rpm": 1850,
+  "speed": 62,
+  "temperature": 87,
+  "voltage": 13.8,
+  "fuel": 0,
+  "vehicleStatus": "CONECTADO",
+  "engineStatus": "NORMAL",
+  "capabilities": {
+    "rpm": true,
+    "speed": true,
+    "temperature": true,
+    "voltage": true,
+    "fuel": false
+  },
+  "hmac": "..."
+}
 ```
 
-Compilar, subir y ver:
+Los campos numéricos siempre viajan. Si un PID no está soportado, el valor va
+en `0` y `capabilities.<campo>` va en `false`; la app muestra `N/D` y nunca un
+`0` como dato real.
 
-```powershell
-& "$env:USERPROFILE\.platformio\penv\Scripts\pio.exe" run -e stage3
-& "$env:USERPROFILE\.platformio\penv\Scripts\pio.exe" run -e stage3 -t upload --upload-port COM8
-& "$env:USERPROFILE\.platformio\penv\Scripts\pio.exe" device monitor -b 115200 -p COM8
+La cadena canónica de la HMAC es:
+
+```
+deviceId|ts|seq|rpm|speed|temperature|voltage(1 decimal)|fuel
 ```
 
-Comandos por monitor serie: `j` publicar JSON ahora, `x` publicar vector
-sintético, `m` estado MQTT, `t` vector sintético (solo imprime), `p` leer ahora,
-`c` capacidades, `w` reiniciar WiFi/MQTT, `r` reconectar Bluetooth,
-`i` reiniciar AT, `s` escanear Bluetooth, `?` ayuda.
+`capabilities` no entra en la firma.
 
-El JSON se publica en `eva3/telemetry/esp32-eva3-01` con QoS 0 (limitación de
-PubSubClient). Si falta WiFi, NTP o certificados, el firmware sigue leyendo el
-vehículo e imprimiendo el JSON, pero no publica.
+## Comandos por monitor serie
 
-### Memoria: Bluetooth + WiFi + TLS en el mismo ESP32
+El harness de `stage3` acepta:
 
-El ELM327 usa Bluetooth clásico, y ese stack comparte RAM y radio con el WiFi.
-Medido en hardware: 162 KB de heap tras conectar WiFi, 77 KB tras arrancar
-Bluetooth y ~32 KB tras el handshake TLS. Por eso:
+| Tecla | Acción |
+|---|---|
+| `j` | inicia el escaneo Bluetooth |
+| `t` | imprime un JSON sintético |
+| `x` | publica el JSON sintético en AWS |
+| `m` | muestra el estado MQTT |
+| `p` | publica la telemetría actual |
+| `c` | muestra la configuración |
+| `w` | reconecta WiFi |
+| `r` | reinicia el enlace OBD |
+| `i` | muestra información del dispositivo |
+| `s` | muestra estadísticas |
+| `?` | ayuda |
 
-- El certificado **debe ser ECC P-256** (`setup_esp32_thing.py --ecc`): con
-  RSA-2048 el handshake no cabe y falla con `MBEDTLS_ERR_SSL_ALLOC_FAILED`.
-- `obd_elm327.cpp` libera la memoria de BLE
-  (`esp_bt_controller_mem_release(ESP_BT_MODE_BLE)`) e inicializa el controlador
-  solo en modo clásico (`cfg.mode = ESP_BT_MODE_CLASSIC_BT`). Esto recupera
-  ~40 KB.
-- `AWS_IOT_HANDSHAKE_TIMEOUT_S` es 40 s: la coexistencia con Bluetooth hace
-  lento el handshake y con 15 s expiraba.
-- Queda ~32 KB libre en operación normal. No añadir otro cliente TLS
-  simultáneo.
-
-## 0.2 Etapa 2 — JSON real desde OBD-II
-
-Archivos:
-
-- `src/telemetry_json.h` / `.cpp`: convierte la lectura OBD al contrato JSON,
-  agrega `capabilities` y calcula el HMAC.
-- `src/main_stage2.cpp`: monitor serie que emite el JSON cada 10 s.
-- `src/config.h`: `STAGE2_VERSION`.
-
-Compilar, subir y ver:
-
-```powershell
-& "$env:USERPROFILE\.platformio\penv\Scripts\pio.exe" run -e stage2
-& "$env:USERPROFILE\.platformio\penv\Scripts\pio.exe" run -e stage2 -t upload
-& "$env:USERPROFILE\.platformio\penv\Scripts\pio.exe" device monitor -e stage2
-```
-
-La Etapa 2 usa WiFi solo para sincronizar la hora (NTP) y que `ts` sea un epoch
-válido. No abre MQTT ni TLS. Usa la partición `huge_app.csv` porque WiFi +
-mbedTLS no caben en la partición de 1.3 MB. La red debe ser **2.4 GHz**: el
-ESP32 no ve las de 5 GHz (`WL_NO_SSID_AVAIL`).
-
-Comandos por monitor serie: `j` emitir JSON ahora, `t` prueba sintética
-(comparable con el validador), `p` leer ahora, `c` capacidades, `r` reconectar,
-`i` reiniciar AT, `s` escanear Bluetooth, `?` ayuda.
-
-Validar el JSON contra el contrato real (lee la clave de `src/secrets.h`):
+## Verificación
 
 ```powershell
 python codigo\tools\validate_telemetry.py --selftest
 python codigo\tools\validate_telemetry.py --file salida_serial.txt
 ```
 
-## 0.3 Etapa 1 — lecturas OBD-II reales
+El validador lee `U4_HMAC_KEY` de `src/secrets.h` o de la variable de entorno
+`U4_HMAC_KEY`.
 
-Archivos:
+## Notas de hardware
 
-- `src/obd_elm327.h` / `.cpp`: conexión Bluetooth Classic, secuencia AT, PIDs y reconexión.
-- `src/main_stage1.cpp`: monitor serie de la Etapa 1.
-- `src/config.h`: nombre/PIN del ELM327 y tiempos.
-
-Compilar, subir y ver:
-
-```powershell
-& "$env:USERPROFILE\.platformio\penv\Scripts\pio.exe" run -e stage1
-& "$env:USERPROFILE\.platformio\penv\Scripts\pio.exe" run -e stage1 -t upload
-& "$env:USERPROFILE\.platformio\penv\Scripts\pio.exe" device monitor -e stage1
-```
-
-Requisitos para probar:
-
-- ELM327 conectado al puerto OBD-II y llave en **ON**.
-- Bluetooth del teléfono apagado (el ELM327 solo acepta una conexión).
-- ESP32 por USB a 115200 baudios.
-
-Comandos por monitor serie: `r` reconectar, `i` reiniciar AT, `c` capacidades,
-`p` imprimir ahora, `s` escanear Bluetooth, `?` ayuda.
-
-Salida esperada y criterios de aceptación: ver `../PROGRESO.md` (Etapa 1).
-
----
-
-## Firmware heredado de la Unidad 3
-
-Firmware PlatformIO para un ESP32 DevKit. No usa sensores físicos: genera
-telemetría simulada con `esp_random()`. La placa solo tiene un LED de
-encendido, que no se controla; el actuador del sistema es el teléfono.
-
-## 1. Configurar secretos
-
-```bash
-cp src/secrets.example.h src/secrets.h
-```
-
-Editar `src/secrets.h` con:
-
-- `WIFI_SSID` y `WIFI_PASSWORD` de la red WiFi a la que está conectada la VM.
-- `MQTT_HOST`: IP actual de la Raspberry (en el laboratorio actual
-  `192.168.0.40`; si cambia la red WiFi, actualizar y recompilar).
-- `MQTT_USER` / `MQTT_PASSWORD`: usuario `eva3-esp32` creado en Mosquitto.
-- `EVA3_HMAC_KEY`: la misma clave que usa el gateway.
-
-`secrets.h` está ignorado por Git.
-
-## 2. Compilar y subir
-
-```bash
-pio run
-pio run --target upload
-pio device monitor
-```
-
-Si `pio` no está en el PATH, usar:
-
-```powershell
-& "$env:USERPROFILE\.platformio\penv\Scripts\pio.exe" run
-```
-
-## 3. Verificar
-
-En la Raspberry:
-
-```bash
-mosquitto_sub -h 127.0.0.1 -u eva3-pi -P '<password>' -t 'eva3/#' -v
-```
-
-Debe aparecer un JSON cada 10 segundos en `eva3/telemetry/esp32-eva3-01`.
-
-## 4. Conexión
-
-| Señal | Pin |
-|---|---|
-| USB serial | 115200 baudios |
-
-El mismo USB se usa para alimentar y para el protocolo serial OTG con el
-teléfono. Si el teléfono no entrega corriente suficiente, alimentar el ESP32
-por separado.
-
-## 5. Notas
-
-- El timestamp se obtiene por NTP; si no hay internet, el ESP32 no publica
-  telemetría (el modo local se puede demostrar con el serial USB).
-- El topic de estado usa LWT: `offline` retenido cuando se cae la conexión.
-- La telemetría está etiquetada como simulada en `origin` por el gateway.
+- El ELM327 solo responde con el vehículo encendido; con el auto apagado el
+  escaneo puede devolver `0 dispositivo(s) encontrados`.
+- El ESP32 solo usa WiFi 2.4 GHz.
+- Bluetooth Classic y WiFi comparten radio: el handshake TLS puede tardar; el
+  timeout es de 40 s.
+- El certificado debe ser ECC P-256; RSA-2048 no cabe en RAM con Bluetooth
+  Classic activo.

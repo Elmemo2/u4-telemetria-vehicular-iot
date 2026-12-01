@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Valida un JSON de telemetria EVA3 contra el contrato real de la app.
+"""Valida un JSON de telemetria U4 contra el contrato real de la app.
 
-Lee la clave HMAC de secrets.h (o de la variable EVA3_HMAC_KEY) y usa
-raspberry-api/models.py, el mismo validador que usa el gateway.
+Lee la clave HMAC de secrets.h (o de la variable U4_HMAC_KEY) y usa
+codigo/tools/models.py, el mismo contrato que usa la app.
 
 Uso:
     python validate_telemetry.py --selftest
@@ -33,11 +33,11 @@ SECRETS_FILE = CODIGO_DIR / "esp32" / "src" / "secrets.h"
 sys.path.insert(0, str(API_DIR))
 from models import ValidationError, parse_telemetry  # noqa: E402
 
-DEVICE_ID = "esp32-eva3-01"
+DEVICE_ID = "esp32-u4-01"
 
 
 def load_hmac_key() -> str:
-    key = os.environ.get("EVA3_HMAC_KEY", "").strip()
+    key = os.environ.get("U4_HMAC_KEY", "").strip()
     if key:
         return key
 
@@ -45,12 +45,12 @@ def load_hmac_key() -> str:
         raise SystemExit(f"No existe {SECRETS_FILE}")
 
     text = SECRETS_FILE.read_text(encoding="utf-8", errors="replace")
-    match = re.search(r'#define\s+EVA3_HMAC_KEY\s+"([^"]*)"', text)
+    match = re.search(r'#define\s+U4_HMAC_KEY\s+"([^"]*)"', text)
     if not match:
-        raise SystemExit("No se encontro EVA3_HMAC_KEY en secrets.h")
+        raise SystemExit("No se encontro U4_HMAC_KEY en secrets.h")
     key = match.group(1).strip()
     if not key or key.startswith("CAMBIAR"):
-        raise SystemExit("EVA3_HMAC_KEY sigue con el valor de ejemplo")
+        raise SystemExit("U4_HMAC_KEY sigue con el valor de ejemplo")
     return key
 
 
@@ -179,7 +179,7 @@ def selftest(key: str) -> int:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Valida telemetria EVA3")
+    parser = argparse.ArgumentParser(description="Valida telemetria U4")
     parser.add_argument("--file", help="archivo con el JSON o el log del monitor")
     parser.add_argument("--json", help="JSON directo")
     parser.add_argument(

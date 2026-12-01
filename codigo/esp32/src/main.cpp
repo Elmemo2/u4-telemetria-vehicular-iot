@@ -128,11 +128,11 @@ void publishTelemetry() {
 void setup() {
   Serial.begin(SERIAL_BAUD);
   delay(200);
-  Serial.printf("# EVA3 ESP32 %s\n", FIRMWARE_VERSION);
+  Serial.printf("# U4 ESP32 %s\n", FIRMWARE_VERSION);
 
   serialProtocolBegin();
 
-  sequencePrefs.begin("eva3seq", false);
+  sequencePrefs.begin("u4seq", false);
   sequenceNumber = sequencePrefs.getUInt("seq", 0);
   telemetryBuffer.begin();
   Serial.printf("# secuencia persistida: %lu\n", static_cast<unsigned long>(sequenceNumber));

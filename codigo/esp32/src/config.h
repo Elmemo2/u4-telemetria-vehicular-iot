@@ -1,11 +1,11 @@
 #pragma once
 
 // Identidad y tiempos del dispositivo.
-#define DEVICE_ID "esp32-eva3-01"
+#define DEVICE_ID "esp32-u4-01"
 #define FIRMWARE_VERSION "1.2.0"
 #define STAGE1_VERSION "1.3.0-etapa1"
 #define STAGE2_VERSION "1.4.0-etapa2"
-#define STAGE3_VERSION "1.5.1-etapa3"
+#define STAGE3_VERSION "1.6.0-u4"
 
 // Frecuencias de operación.
 #define PUBLISH_INTERVAL_MS 10000UL
@@ -15,10 +15,10 @@
 #define SERIAL_BAUD 115200
 
 // Topics MQTT locales y en AWS IoT Core.
-#define TOPIC_TELEMETRY "eva3/telemetry/" DEVICE_ID
-#define TOPIC_COMMANDS "eva3/commands/" DEVICE_ID
-#define TOPIC_ACKS "eva3/acks/" DEVICE_ID
-#define TOPIC_STATUS "eva3/status/" DEVICE_ID
+#define TOPIC_TELEMETRY "u4/telemetry/" DEVICE_ID
+#define TOPIC_COMMANDS "u4/commands/" DEVICE_ID
+#define TOPIC_ACKS "u4/acks/" DEVICE_ID
+#define TOPIC_STATUS "u4/status/" DEVICE_ID
 
 // --- Etapa 3: AWS IoT Core (MQTT sobre TLS 8883, certificado X.509) ---
 #define AWS_IOT_HOST "a352w1wx03ksiu-ats.iot.us-east-1.amazonaws.com"
@@ -46,7 +46,7 @@
 // COD que anuncio el ELM327 del proyecto (sin clase de dispositivo principal).
 #define OBD_BT_COD 0x001F00UL
 // Nombre local con el que el ESP32 se presenta en el aire.
-#define OBD_BT_LOCAL_NAME "ESP32-EVA3"
+#define OBD_BT_LOCAL_NAME "ESP32-U4"
 // Este clon solo abre el canal SPP sin autenticacion: no se usan PIN.
 
 // Tiempos del protocolo OBD-II (en milisegundos).

@@ -9,8 +9,8 @@
 
 #define MQTT_HOST "10.0.0.10"
 #define MQTT_PORT 1883
-#define MQTT_USER "eva3-esp32"
+#define MQTT_USER "u4-esp32"
 #define MQTT_PASSWORD "CAMBIAR_PASSWORD_MQTT"
 
-// Misma clave que EVA3_HMAC_KEY en el gateway.
-#define EVA3_HMAC_KEY "CAMBIAR_CLAVE_HMAC_LARGA"
+// Misma clave que U4_HMAC_KEY en el validador.
+#define U4_HMAC_KEY "CAMBIAR_CLAVE_HMAC_LARGA"

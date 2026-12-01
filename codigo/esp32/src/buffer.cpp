@@ -1,7 +1,7 @@
 #include "buffer.h"
 
 void TelemetryBuffer::begin() {
-  prefs.begin("eva3buf", false);
+  prefs.begin("u4buf", false);
   head = prefs.getUShort("head", 0);
   tail = prefs.getUShort("tail", 0);
   count = prefs.getUShort("count", 0);

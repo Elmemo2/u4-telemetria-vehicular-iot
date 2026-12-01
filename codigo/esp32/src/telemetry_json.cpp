@@ -141,8 +141,8 @@ String computeTelemetryHmac(const String& canonical) {
   if (mbedtls_md_setup(&context, info, 1) != 0 ||
       mbedtls_md_hmac_starts(
           &context,
-          reinterpret_cast<const unsigned char*>(EVA3_HMAC_KEY),
-          strlen(EVA3_HMAC_KEY)) != 0 ||
+          reinterpret_cast<const unsigned char*>(U4_HMAC_KEY),
+          strlen(U4_HMAC_KEY)) != 0 ||
       mbedtls_md_hmac_update(
           &context,
           reinterpret_cast<const unsigned char*>(canonical.c_str()),

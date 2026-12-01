@@ -7,7 +7,7 @@
 // -----------------------------------------------------------------------------
 // Etapa 2: convierte una lectura real de OBD-II al JSON que ya consume la app.
 //
-// Contrato (raspberry-api/models.py + VehicleData.kt):
+// Contrato (codigo/tools/models.py + VehicleData.kt):
 //   deviceId, ts, seq, rpm, speed, temperature, voltage, fuel,
 //   vehicleStatus, engineStatus, hmac
 //
@@ -50,6 +50,6 @@ bool buildTelemetryFromObd(
     uint64_t ts,
     TelemetryJson& out);
 
-// HMAC-SHA256 en hexadecimal con EVA3_HMAC_KEY. Misma cadena canonica de la
+// HMAC-SHA256 en hexadecimal con U4_HMAC_KEY. Misma cadena canonica de la
 // Unidad 3: deviceId|ts|seq|rpm|speed|temperature|voltage(1 decimal)|fuel
 String computeTelemetryHmac(const String& canonical);

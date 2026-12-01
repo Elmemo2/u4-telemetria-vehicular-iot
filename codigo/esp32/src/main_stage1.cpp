@@ -94,7 +94,7 @@ void setup() {
 
   Serial.println();
   Serial.println("# =============================================");
-  Serial.println("# EVA3 - Etapa 1: ESP32 <-> ELM327 Bluetooth");
+  Serial.println("# U4 - Etapa 1: ESP32 <-> ELM327 Bluetooth");
   Serial.printf("# Firmware: %s\n", STAGE1_VERSION);
   Serial.println("# El ELM327 debe estar encendido, con la ignicion");
   Serial.println("# en ON y SIN conectado a otro dispositivo (telefono).");
