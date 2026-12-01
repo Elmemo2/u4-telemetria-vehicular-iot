@@ -12,7 +12,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.eva2"
+        applicationId = "com.example.u4"
         minSdk = 28
         targetSdk = 36
         versionCode = 1

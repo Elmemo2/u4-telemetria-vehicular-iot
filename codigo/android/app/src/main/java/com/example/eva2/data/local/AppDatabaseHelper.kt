@@ -48,7 +48,7 @@ class AppDatabaseHelper(context: Context) : SQLiteOpenHelper(
     }
 
     companion object {
-        private const val DATABASE_NAME = "eva3_local.db"
+        private const val DATABASE_NAME = "u4_local.db"
         private const val DATABASE_VERSION = 1
     }
 }

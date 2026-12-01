@@ -95,7 +95,7 @@ fun RegisterScreen(
                 )
 
                 Text(
-                    text = "Crea tu cuenta para ingresar a EVA3",
+                    text = "Crea tu cuenta para ingresar a U4",
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                 )

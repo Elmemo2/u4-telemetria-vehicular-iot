@@ -12,7 +12,7 @@ class TelemetryCache(
 
     fun saveLatest(data: VehicleData, updatedAt: Long = System.currentTimeMillis()) {
         val values = ContentValues().apply {
-            put("device_id", "esp32-eva3-01")
+            put("device_id", "esp32-u4-01")
             put("payload", gson.toJson(data))
             put("updated_at", updatedAt)
         }

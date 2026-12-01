@@ -131,7 +131,7 @@ fun MonitoringScreen(
                 title = {
                     Column {
                         Text(
-                            text = "EVA3",
+                            text = "U4",
                             fontWeight = FontWeight.Bold,
                             fontSize = 20.sp
                         )

@@ -54,7 +54,7 @@ fun SerialScreen(
             TopAppBar(
                 title = {
                     Column {
-                        Text("EVA3", fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                        Text("U4", fontWeight = FontWeight.Bold, fontSize = 20.sp)
                         Text(
                             "SERIAL USB OTG",
                             fontSize = 12.sp,

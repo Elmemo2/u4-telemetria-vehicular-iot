@@ -4,7 +4,7 @@ import android.content.Context
 
 class SessionStore(context: Context) {
     private val prefs = context.applicationContext
-        .getSharedPreferences("eva3_session", Context.MODE_PRIVATE)
+        .getSharedPreferences("u4_session", Context.MODE_PRIVATE)
 
     var baseUrl: String
         get() = prefs.getString(KEY_BASE_URL, DEFAULT_BASE_URL) ?: DEFAULT_BASE_URL

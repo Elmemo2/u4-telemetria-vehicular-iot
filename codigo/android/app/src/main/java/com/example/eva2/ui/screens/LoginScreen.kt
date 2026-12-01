@@ -96,7 +96,7 @@ fun LoginScreen(
                 // Header Logo / Icon
                 Icon(
                     imageVector = Icons.Default.DirectionsCar,
-                    contentDescription = "Logo EVA3",
+                    contentDescription = "Logo U4",
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(72.dp)
                 )
@@ -104,7 +104,7 @@ fun LoginScreen(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
-                    text = "EVA3",
+                    text = "U4",
                     style = MaterialTheme.typography.titleLarge,
                     fontSize = 32.sp,
                     color = MaterialTheme.colorScheme.onSurface

@@ -50,7 +50,7 @@ fun SettingsScreen(onNavigateBack: () -> Unit) {
             TopAppBar(
                 title = {
                     Column {
-                        Text("EVA3", fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                        Text("U4", fontWeight = FontWeight.Bold, fontSize = 20.sp)
                         Text(
                             "CONFIGURACIÓN",
                             fontSize = 12.sp,

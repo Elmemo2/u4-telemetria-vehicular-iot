@@ -14,7 +14,7 @@ import androidx.core.content.ContextCompat
 import com.example.eva2.data.model.VehicleData
 
 object AlertManager {
-    private const val CHANNEL_ID = "eva3_alerts"
+    private const val CHANNEL_ID = "u4_alerts"
     private const val NOTIFICATION_ID = 1001
     private const val ALERT_COOLDOWN_MS = 60_000L
     private var lastAlertAt = 0L
@@ -24,7 +24,7 @@ object AlertManager {
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "Alertas EVA3",
+            "Alertas U4",
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
             description = "Temperatura alta o combustible bajo"
@@ -105,7 +105,7 @@ object AlertManager {
     fun testAlert(context: Context) {
         notify(
             context,
-            "Prueba de alerta EVA3",
+            "Prueba de alerta U4",
             "El teléfono actúa como actuador: notificación y vibración."
         )
     }

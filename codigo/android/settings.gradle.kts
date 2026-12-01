@@ -23,6 +23,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "EVA3"
+rootProject.name = "U4"
 include(":app")
  
