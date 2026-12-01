@@ -62,13 +62,24 @@ Evidencias: capturas de consola, respuestas HTTP y logs de CloudWatch en
 | D3 | Login | Iniciar sesión | Token guardado y pantalla de monitoreo |
 | D4 | Monitoreo | Ver datos del vehículo | RPM, velocidad, temperatura y voltaje actualizados |
 | D5 | N/D | PID no soportado | Muestra `N/D`, no `0` |
-| D6 | Alerta sonora | Superar temperatura/voltaje/RPM | Sonido + aviso visual + vibración |
-| D7 | Alerta visual | Mirar la pantalla | Indicador destacado o cambio de color |
-| D8 | Botón de prueba | Pulsar la prueba de alerta | Notificación, sonido y vibración |
+| D6 | Alerta sonora | Temperatura > 90 °C o combustible < 20 % | Sonido + aviso visual + vibración |
+| D7 | Alerta visual | Mirar la pantalla | Banner rojo con el umbral superado |
+| D8 | Botón de prueba | Pulsar “Probar alerta” | Notificación, sonido y vibración |
 | D9 | Sin conexión | Apagar WiFi o AWS | La app muestra el último dato y marca `offline` |
 | D10 | Historial | Abrir historial | Lista los últimos registros |
 
 Evidencias: capturas de pantalla en `evidencias/android/`.
+
+### 4.1 Resultado de las alertas (4D)
+
+| ID | Resultado |
+|---|---|
+| D6 | Temperatura 95 °C y combustible 15 % disparan sonido (`U4Alert: sonido de alerta reproducido`) y vibración |
+| D7 | Banner “ALERTA DEL VEHÍCULO” con el detalle y botón **Cerrar** |
+| D8 | Notificación “Prueba de alerta U4” visible como *heads-up* |
+
+Capturas: `20261201_4d_alerta_temp.png`, `..._4d_alerta_combustible.png`,
+`..._4d_alerta_prueba.png` y `..._4d_notificacion.png`.
 
 ## 5. Pruebas de seguridad
 

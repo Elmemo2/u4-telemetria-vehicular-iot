@@ -7,9 +7,10 @@ repositorio.
 - **Repositorio:** `UNIDAD 4/Entregables`, rama `main`, sin remoto.
 - **Alcance:** firmware ESP32 + AWS + API + app Android + documentación.
 - **Estado:** M1, M2 y M3 cerrados; M4a (recursos AWS nuevos), M4b (publicación
-  real del ESP32), M4c (Lambda y API), M4d (prueba en emulador) y 4C-1/4C-2
-  (usuarios, registro/login, URL base y prueba desde la app) cerrados. Pendiente:
-  alertas sonora/visual y pruebas con el vehículo.
+  real del ESP32), M4c (Lambda y API), M4d (prueba en emulador), 4C-1/4C-2
+  (usuarios, registro/login, URL base y prueba desde la app) y 4D (alertas
+  sonora y visual) cerrados. Pendiente: prueba con el vehículo real y cierre de
+  informe/video.
 
 ## 1. Decisiones
 
@@ -488,15 +489,53 @@ Evidencias: `evidencias/android/20261201_4c2_*.png`, `..._4c2_gradle_assembleDeb
 `..._4c2_install_apk.log`, `..._4c2_proxy.log`, `..._4c2_logcat.txt` y
 `evidencias/aws/20261201_4c2_*.log`.
 
-## 11. Pendiente después de 4C-2
+## 11. 4D — Alertas sonora y visual (01-12-2026)
 
-1. Alertas sonora y visual y prueba con el vehículo.
+| Ítem | Valor |
+|---|---|
+| Canal | `u4_alerts`, importancia HIGH, sonido del sistema y patrón `[0, 500, 200, 500]` |
+| Sonido | `RingtoneManager` reproduce el tono de notificación por defecto |
+| Vibración | 500 ms con `VibrationEffect` |
+| Notificación | Título y detalle del umbral; se abre como *heads-up* |
+| Aviso visual | Banner rojo dentro de la app con botón **Cerrar** |
+| Umbrales | temperatura > 90 °C y combustible < 20 % |
+| Antirrebote | una alerta cada 60 s; el modo demo usa `force = true` |
+| Modo demo | fuerza `capabilities.temperature` o `fuel` para probar aunque el PID sea `N/D` |
+| Build | `assembleDebug` → `BUILD SUCCESSFUL` |
+| Instalación | `adb install -r` → `Success` |
+
+### 11.1 Pruebas en el emulador
+
+| Prueba | Resultado |
+|---|---|
+| Temperatura 95 °C | banner “Umbral superado: temperatura 95 °C”, notificación y sonido |
+| Combustible 15 % | banner “Umbral superado: combustible 15 %”, notificación y sonido |
+| Botón **Probar alerta** | banner de prueba, notificación “Prueba de alerta U4” y sonido |
+| Sonido en logcat | 3 × `U4Alert: sonido de alerta reproducido` |
+| Canal en `dumpsys notification` | importancia 4, sonido `notification_sound`, vibración activa |
+| Permiso de notificaciones | concedido desde la app |
+
+La vibración no se puede capturar en una imagen; se verificó en el canal de
+notificación (`mVibrationEnabled=true`) y en la llamada directa a `Vibrator`.
+Después de las pruebas se borró el usuario `201234565`, se limpiaron
+`u4_telemetry` y `u4_users` (0 items), se limpió el estado de la app y se retiró
+el proxy.
+
+Evidencias: `evidencias/android/20261201_4d_gradle_assembleDebug.log`,
+`..._4d_alerta_temp.png`, `..._4d_notificacion.png`,
+`..._4d_alerta_combustible.png`, `..._4d_alerta_prueba.png`,
+`..._4d_logcat.txt`, `..._4d_proxy.log` y `evidencias/aws/20261201_4d_limpieza.log`.
+
+## 12. Pendiente después de 4D
+
+1. Prueba con el vehículo real: encender el auto, conectar el ELM327 y
+   confirmar lecturas y alertas con la telemetría del ESP32.
 2. Exportar una copia local de la tabla de la Unidad 3 antes de eliminarla. La
    eliminación de recursos antiguos se hace solo con autorización y después de
    validar U4.
 3. Completar informe, video y documentación final.
 
-## 12. Evidencias
+## 13. Evidencias
 
 ```
 evidencias/
@@ -520,7 +559,14 @@ evidencias/
 │  ├─ 20261201_4c2_after_login.png
 │  ├─ 20261201_4c2_monitoring.png
 │  ├─ 20261201_4c2_monitoring_datos.png
-│  └─ 20261201_4c2_logcat.txt
+│  ├─ 20261201_4c2_logcat.txt
+│  ├─ 20261201_4d_gradle_assembleDebug.log
+│  ├─ 20261201_4d_proxy.log
+│  ├─ 20261201_4d_alerta_temp.png
+│  ├─ 20261201_4d_notificacion.png
+│  ├─ 20261201_4d_alerta_combustible.png
+│  ├─ 20261201_4d_alerta_prueba.png
+│  └─ 20261201_4d_logcat.txt
 ├─ aws/
 │  ├─ 20261201_test_api_lambda_u4.log
 │  ├─ 20261201_policy_template_u4.log
@@ -541,7 +587,8 @@ evidencias/
 │  ├─ 20261201_4c1_pruebas_api.log
 │  ├─ 20261201_4c2_usuario_app.log
 │  ├─ 20261201_4c2_publicacion_demo.log
-│  └─ 20261201_4c2_limpieza.log
+│  ├─ 20261201_4c2_limpieza.log
+│  └─ 20261201_4d_limpieza.log
 └─ esp32/
    ├─ 20261201_pio_stage3_u4.log
    ├─ 20261201_m4b_pio_stage3.log
@@ -550,7 +597,7 @@ evidencias/
    └─ 20261201_validate_telemetry_selftest_u4.log
 ```
 
-## 13. Commits
+## 14. Commits
 
 M3:
 
@@ -559,8 +606,13 @@ M3:
 - `c11cab3` app Android.
 - `572667b` documentación y evidencia.
 
-M4:
+M4 y 4C/4D:
 
 - `25abbf4` recursos AWS de M4a y certificado real del ESP32.
-- El commit de M4b incluye este registro y las evidencias de publicación y
-  build.
+- `3298f2a` publicación sintética y build de M4b.
+- `1c3ba01` publicación real del ESP32 por MQTT.
+- `be2fe01` Lambda y API `u4-api`.
+- `b223d36` prueba de la app U4 en emulador.
+- `1745205` registro/login con `u4_users`, JWT y throttling.
+- `f6149df` URL de API Gateway y prueba de registro, login y monitoreo.
+- Commit de 4D: alertas sonora y visual más este registro y sus evidencias.

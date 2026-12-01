@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Thermostat
 import androidx.compose.material.icons.filled.Usb
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -233,7 +234,9 @@ fun MonitoringScreen(
                                 context,
                                 state.vehicleData.copy(
                                     engineTemperature = 95,
-                                    fuelLevel = 50
+                                    fuelLevel = 50,
+                                    capabilities = state.vehicleData.capabilities +
+                                        ("temperature" to true)
                                 ),
                                 force = true
                             )
@@ -243,7 +246,9 @@ fun MonitoringScreen(
                                 context,
                                 state.vehicleData.copy(
                                     engineTemperature = 80,
-                                    fuelLevel = 15
+                                    fuelLevel = 15,
+                                    capabilities = state.vehicleData.capabilities +
+                                        ("fuel" to true)
                                 ),
                                 force = true
                             )
@@ -339,6 +344,49 @@ fun MonitoringDashboardContent(
             }
         }
 
+        val alertaActual = AlertManager.currentAlert
+        if (alertaActual != null) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.errorContainer
+                ),
+                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Warning,
+                        contentDescription = "Alerta",
+                        tint = MaterialTheme.colorScheme.onErrorContainer
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "ALERTA DEL VEHÍCULO",
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onErrorContainer
+                        )
+                        Text(
+                            text = alertaActual,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onErrorContainer
+                        )
+                    }
+                    TextButton(onClick = { AlertManager.clearAlert() }) {
+                        Text(
+                            text = "Cerrar",
+                            color = MaterialTheme.colorScheme.onErrorContainer
+                        )
+                    }
+                }
+            }
+        }
+
         Card(
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(
@@ -398,7 +446,7 @@ fun MonitoringDashboardContent(
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "Las alertas del vehículo se muestran como notificación y vibración en este teléfono.",
+                    text = "Las alertas del vehículo se muestran como notificación, sonido y vibración en este teléfono.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                 )

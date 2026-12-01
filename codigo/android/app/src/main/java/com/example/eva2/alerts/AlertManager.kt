@@ -5,9 +5,15 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
 import android.content.pm.PackageManager
+import android.media.AudioAttributes
+import android.media.RingtoneManager
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
+import android.util.Log
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -17,7 +23,16 @@ object AlertManager {
     private const val CHANNEL_ID = "u4_alerts"
     private const val NOTIFICATION_ID = 1001
     private const val ALERT_COOLDOWN_MS = 60_000L
+    private const val TAG = "U4Alert"
     private var lastAlertAt = 0L
+
+    // Estado que la pantalla de monitoreo observa para el aviso visual.
+    var currentAlert by mutableStateOf<String?>(null)
+        private set
+
+    fun clearAlert() {
+        currentAlert = null
+    }
 
     fun ensureChannel(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
@@ -29,6 +44,17 @@ object AlertManager {
         ).apply {
             description = "Temperatura alta o combustible bajo"
             enableVibration(true)
+            vibrationPattern = longArrayOf(0, 500, 200, 500)
+            val sonido = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+            if (sonido != null) {
+                setSound(
+                    sonido,
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build()
+                )
+            }
         }
         manager.createNotificationChannel(channel)
     }
@@ -44,6 +70,7 @@ object AlertManager {
 
     fun notify(context: Context, title: String, message: String) {
         ensureChannel(context)
+        playSound(context)
         vibrate(context)
         if (!canNotify(context)) return
 
@@ -59,7 +86,22 @@ object AlertManager {
         try {
             NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification)
         } catch (_: SecurityException) {
-            // Si el permiso fue revocado, la vibración ya se ejecutó.
+            // Si el permiso fue revocado, el sonido y la vibración ya se ejecutaron.
+        }
+    }
+
+    private fun playSound(context: Context) {
+        try {
+            val sonido = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+                ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+            if (sonido == null) {
+                Log.w(TAG, "sin sonido de alerta por defecto")
+                return
+            }
+            RingtoneManager.getRingtone(context.applicationContext, sonido)?.play()
+            Log.i(TAG, "sonido de alerta reproducido")
+        } catch (error: Exception) {
+            Log.w(TAG, "no se pudo reproducir el sonido: ${error.message}")
         }
     }
 
@@ -94,19 +136,18 @@ object AlertManager {
             if (temperatureHigh) add("temperatura ${data.engineTemperature} °C")
             if (fuelLow) add("combustible ${data.fuelLevel} %")
         }
-        notify(
-            context,
-            "Alerta del vehículo",
-            "Umbral superado: ${reasons.joinToString(" y ")}"
-        )
+        val detalle = "Umbral superado: ${reasons.joinToString(" y ")}"
+        currentAlert = detalle
+        notify(context, "Alerta del vehículo", "$detalle. Revisa la pantalla del teléfono.")
         return true
     }
 
     fun testAlert(context: Context) {
+        currentAlert = "Prueba de alerta: notificación, sonido y vibración."
         notify(
             context,
             "Prueba de alerta U4",
-            "El teléfono actúa como actuador: notificación y vibración."
+            "El teléfono actúa como actuador: notificación, sonido y vibración."
         )
     }
 }
