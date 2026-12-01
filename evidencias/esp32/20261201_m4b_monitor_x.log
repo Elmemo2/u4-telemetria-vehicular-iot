@@ -1,0 +1,49 @@
+# U4 - M4b: monitor serie del ESP32 y publicacion con 'x'
+# Salida proporcionada por el usuario (pio device monitor, COM8 115200), 01-12-2026.
+# Se transcriben las lineas relevantes; no contiene claves privadas ni secretos.
+# El SSID y la IP son datos de red del laboratorio, no credenciales.
+
+ets Jul 29 2019 12:21:46
+
+rst:0x1 (POWERON_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)
+configsip: 0, SPIWP:0xee
+clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+mode:DIO, clock div:2
+load:0x3fff0030,len:1184
+load:0x40078000,len:13232
+load:0x40080400,len:3028
+entry 0x400805e4
+
+# =============================================
+# U4 - Etapa 3: publicacion en AWS IoT Core
+# Firmware: 1.6.0-u4
+# Endpoint: a352w1wx03ksiu-ats.iot.us-east-1.amazonaws.com:8883
+# Topico  : u4/telemetry/esp32-u4-01
+# =============================================
+# secuencia persistida: 0
+# WiFi conectando a Cachorro (estado=255)
+# MQTT: certificados cargados (CA 1189 B, cert 953 B, clave 247 B)
+# OBD: iniciando Bluetooth Classic en modo maestro
+# OBD: MAC local del ESP32 = 68:09:47:F6:CA:72
+# OBD: escaneando Bluetooth Classic (11 s)...
+# OBD: 0 dispositivo(s) encontrados
+# OBD: no se encontro ningun dispositivo util
+# OBD: apaga el Bluetooth del telefono y desconecta la app
+# OBD: no se pudo iniciar (no se encontro ningun dispositivo Bluetooth)
+# OBD: se reintentara automaticamente.
+# heap libre tras OBD: 77068 B
+# OBD: conexion perdida, reconectando...
+# OBD: escaneando Bluetooth Classic (11 s)...
+# OBD: 0 dispositivo(s) encontrados
+# OBD: no se encontro ningun dispositivo util
+# OBD: apaga el Bluetooth del telefono y desconecta la app
+# OBD: reintento en 6000 ms
+# WiFi conectado, IP 192.168.1.12
+# NTP sincronizado: 2026-12-01 03:42:05 UTC (epoch 1796096525)
+# MQTT: conectando a a352w1wx03ksiu-ats.iot.us-east-1.amazonaws.com:8883 como esp32-u4-01 (heap 76688 B, max 61428 B)
+# MQTT: conectado (TLS X.509, heap 33252 B)
+# Prueba sintetica publicada (no es una lectura del vehiculo)
+# canonical: esp32-u4-01|1796096527717|1|1850|62|87|13.8|0
+JSON {"deviceId":"esp32-u4-01","ts":1796096527717,"seq":1,"rpm":1850,"speed":62,"temperature":87,"voltage":13.8,"fuel":0,"vehicleStatus":"CONECTADO","engineStatus":"NORMAL","capabilities":{"rpm":true,"speed":true,"temperature":true,"voltage":true,"fuel":false},"hmac":"0f54c81613aa7f9a4ee7dae4a328d723f75caab1e88242de7895a99edd9487c0"}
+# MQTT: publicado seq=1 en u4/telemetry/esp32-u4-01
+# OBD: conexion perdida, reconectando...

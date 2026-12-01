@@ -7,8 +7,8 @@ repositorio.
 - **Repositorio:** `UNIDAD 4/Entregables`, rama `main`, sin remoto.
 - **Alcance:** firmware ESP32 + AWS + API + app Android + documentación.
 - **Estado:** M1, M2 y M3 cerrados; M4a (recursos AWS nuevos) cerrado; M4b
-  (publicación sintética y build) cerrado; pendiente el reporte del monitor
-  serie del ESP32.
+  (publicación sintética, build y prueba real del ESP32 con `x`) cerrado; M4c
+  (Lambda y API) pendiente de aprobación.
 
 ## 1. Decisiones
 
@@ -325,23 +325,54 @@ JSON {"deviceId":"esp32-u4-01","ts":<ts_ms>,"seq":<seq>,"rpm":1850,"speed":62,"t
 incrementa. Si MQTT aún no está listo, en vez de la última línea aparece
 `# MQTT: no conectado (...)`; en ese caso esperar y volver a pulsar `x`.
 
-### 6.5 Limpieza
+### 6.5 Prueba real del ESP32 con `x`
+
+El usuario grabó el firmware en `COM8` y pulsó `x` con el monitor serie abierto.
+La salida confirmó:
+
+```text
+# secuencia persistida: 0
+# WiFi conectado, IP 192.168.1.12
+# NTP sincronizado: 2026-12-01 03:42:05 UTC (epoch 1796096525)
+# MQTT: conectado (TLS X.509, heap 33252 B)
+# Prueba sintetica publicada (no es una lectura del vehiculo)
+# canonical: esp32-u4-01|1796096527717|1|1850|62|87|13.8|0
+JSON {"deviceId":"esp32-u4-01","ts":1796096527717,"seq":1,...}
+# MQTT: publicado seq=1 en u4/telemetry/esp32-u4-01
+```
+
+El item apareció en `u4_telemetry` y se verificó contra la nube:
+
+| Verificación | Resultado |
+|---|---|
+| 12 campos presentes | OK |
+| `deviceId=esp32-u4-01`, `ts=1796096527717`, `seq=1` | OK |
+| `rpm/speed/temperature/voltage/fuel` = `1850/62/87/13.8/0` | OK |
+| `vehicleStatus/engineStatus` = `CONECTADO/NORMAL` | OK |
+| `capabilities` con `fuel=false` y el resto `true` | OK |
+| HMAC guardado vs. HMAC recalculado con `U4_HMAC_KEY` | **coinciden** |
+
+El HMAC del ESP32 (`0f54c8…87c0`) coincide exactamente con el recalculado en
+Python, así que la clave local y la grabada en el firmware son la misma.
+
+### 6.6 Limpieza
 
 Al terminar cada verificación se borran los items de prueba de
-`u4_telemetry`; la tabla debe quedar solo con datos reales. En esta etapa quedó
-en 0 items.
+`u4_telemetry`; la tabla debe quedar solo con datos reales.
+
+- Tras la publicación por `iot-data`: item borrado, tabla en 0.
+- Tras la publicación real del ESP32 con `x`: item borrado, tabla en 0
+  (`TABLA LIMPIA OK`).
 
 ## 7. Pendiente después de M4b
 
-1. Recibir el reporte del monitor serie del usuario y confirmar el item real
-   publicado por `x` en `u4_telemetry`.
-2. Desplegar `u4-api` con `JWT_SECRET_KEY` en variable de entorno (M4c).
-3. Probar `/api/health`, `/api/vehicle/status` con y sin token y
+1. Desplegar `u4-api` con `JWT_SECRET_KEY` en variable de entorno (M4c).
+2. Probar `/api/health`, `/api/vehicle/status` con y sin token y
    `/api/vehicle/history`.
-4. 4C-1: tabla `u4_users`, registro/login y throttle; después cambiar la URL
+3. 4C-1: tabla `u4_users`, registro/login y throttle; después cambiar la URL
    base de la app.
-5. Alertas sonora y visual y prueba con el vehículo.
-6. Exportar una copia local de la tabla de la Unidad 3 antes de eliminarla. La
+4. Alertas sonora y visual y prueba con el vehículo.
+5. Exportar una copia local de la tabla de la Unidad 3 antes de eliminarla. La
    eliminación de recursos antiguos se hace solo con autorización y después de
    validar U4.
 
@@ -360,10 +391,13 @@ evidencias/
 │  ├─ 20261201_m4a_certs_verificacion.log
 │  ├─ 20261201_m4a_cert_key_match.log
 │  ├─ 20261201_m4b_publicacion_sintetica.log
-│  └─ 20261201_m4b_tabla_limpia.log
+│  ├─ 20261201_m4b_tabla_limpia.log
+│  └─ 20261201_m4b_esp32_x_verificacion.log
 └─ esp32/
    ├─ 20261201_pio_stage3_u4.log
    ├─ 20261201_m4b_pio_stage3.log
+   ├─ 20261201_m4b_upload.log
+   ├─ 20261201_m4b_monitor_x.log
    └─ 20261201_validate_telemetry_selftest_u4.log
 ```
 

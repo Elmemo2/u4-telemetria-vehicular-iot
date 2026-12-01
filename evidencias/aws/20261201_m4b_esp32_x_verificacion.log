@@ -1,0 +1,30 @@
+﻿== M4b: item publicado por el ESP32 con 'x' ==
+{
+  "engineStatus": "NORMAL",
+  "vehicleStatus": "CONECTADO",
+  "deviceId": "esp32-u4-01",
+  "hmac": "0f54c81613aa7f9a4ee7dae4a328d723f75caab1e88242de7895a99edd9487c0",
+  "fuel": 0,
+  "speed": 62,
+  "seq": 1,
+  "rpm": 1850,
+  "temperature": 87,
+  "capabilities": {
+    "fuel": false,
+    "rpm": true,
+    "speed": true,
+    "temperature": true,
+    "voltage": true
+  },
+  "voltage": 13.8,
+  "ts": 1796096527717
+}
+
+canonical       : esp32-u4-01|1796096527717|1|1850|62|87|13.8|0
+hmac guardado   : 0f54c81613aa7f9a4ee7dae4a328d723f75caab1e88242de7895a99edd9487c0
+hmac recalculado: 0f54c81613aa7f9a4ee7dae4a328d723f75caab1e88242de7895a99edd9487c0
+HMAC del ESP32 valido contra U4_HMAC_KEY: OK
+12 campos y valores esperados: OK
+item de prueba del ESP32 borrado: OK
+items en u4_telemetry despues de borrar: 0
+TABLA LIMPIA OK
