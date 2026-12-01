@@ -70,16 +70,22 @@ Evidencias: capturas de consola, respuestas HTTP y logs de CloudWatch en
 
 Evidencias: capturas de pantalla en `evidencias/android/`.
 
-### 4.1 Resultado de las alertas (4D)
+### 4.1 Resultado de las alertas (4D) y datos reales (4E)
 
 | ID | Resultado |
 |---|---|
+| D4 | Con el auto encendido: 1077–1227 RPM, 0 km/h, 45→64 °C, 13.9–14.1 V, `EN VIVO` |
+| D5 | Combustible `N/D` en monitoreo (el PID no está soportado) |
 | D6 | Temperatura 95 °C y combustible 15 % disparan sonido (`U4Alert: sonido de alerta reproducido`) y vibración |
 | D7 | Banner “ALERTA DEL VEHÍCULO” con el detalle y botón **Cerrar** |
 | D8 | Notificación “Prueba de alerta U4” visible como *heads-up* |
+| D9 | Con el auto apagado y el dato de más de 60 s: `SIN CONEXIÓN`, última actualización real y valores retenidos |
+| D10 | Historial con 18 muestras y gráfico de temperatura |
 
 Capturas: `20261201_4d_alerta_temp.png`, `..._4d_alerta_combustible.png`,
-`..._4d_alerta_prueba.png` y `..._4d_notificacion.png`.
+`..._4d_alerta_prueba.png`, `..._4d_notificacion.png`,
+`20261201_4e_monitoreo_vivo.png`, `..._4e_historial_vivo.png` y
+`..._4e_monitoreo_offline.png`.
 
 ## 5. Pruebas de seguridad
 

@@ -137,6 +137,15 @@ def main() -> int:
     comprobar("timestamp", datos["timestamp"] == api._repo.ultimo["ts"], datos)
     comprobar("capabilities", datos["capabilities"]["fuel"] is False, datos)
     comprobar("source", datos["source"] == "dynamodb", datos)
+    comprobar("dato fresco online", datos["offline"] is False, datos)
+
+    print("Dato antiguo:")
+    api._repo.ultimo["ts"] = int(time.time() * 1000) - 120_000
+    r = api.handler(evento("/api/vehicle/status", token_valor=token()), None)
+    datos = json.loads(r["body"])
+    comprobar("200 dato antiguo", r["statusCode"] == 200, r["statusCode"])
+    comprobar("marca offline", datos["offline"] is True, datos)
+    api._repo.ultimo["ts"] = int(time.time() * 1000)
 
     print("Token expirado:")
     r = api.handler(

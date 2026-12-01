@@ -59,7 +59,11 @@ class MonitoringViewModel(
             _uiState.value = MonitoringUiState.Success(
                 vehicleData = data,
                 isOffline = data.offline || data.source == "cache",
-                lastUpdated = System.currentTimeMillis(),
+                lastUpdated = if (data.timestamp > 0) {
+                    data.timestamp
+                } else {
+                    System.currentTimeMillis()
+                },
                 source = data.source
             )
         }.onFailure { exception ->

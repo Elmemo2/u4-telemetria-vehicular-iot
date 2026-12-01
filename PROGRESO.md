@@ -8,8 +8,9 @@ repositorio.
 - **Alcance:** firmware ESP32 + AWS + API + app Android + documentación.
 - **Estado:** M1, M2 y M3 cerrados; M4a (recursos AWS nuevos), M4b (publicación
   real del ESP32), M4c (Lambda y API), M4d (prueba en emulador), 4C-1/4C-2
-  (usuarios, registro/login, URL base y prueba desde la app) y 4D (alertas
-  sonora y visual) cerrados. Pendiente: prueba con el vehículo real y cierre de
+  (usuarios, registro/login, URL base y prueba desde la app), 4D (alertas
+  sonora y visual) y 4E (prueba con el vehículo real y estado offline) cerrados.
+  Pendiente: exportar los recursos de U3 con autorización y cerrar
   informe/video.
 
 ## 1. Decisiones
@@ -526,16 +527,59 @@ Evidencias: `evidencias/android/20261201_4d_gradle_assembleDebug.log`,
 `..._4d_alerta_combustible.png`, `..._4d_alerta_prueba.png`,
 `..._4d_logcat.txt`, `..._4d_proxy.log` y `evidencias/aws/20261201_4d_limpieza.log`.
 
-## 12. Pendiente después de 4D
+## 12. 4E — Prueba con el vehículo real y datos antiguos (01-12-2026)
 
-1. Prueba con el vehículo real: encender el auto, conectar el ELM327 y
-   confirmar lecturas y alertas con la telemetría del ESP32.
-2. Exportar una copia local de la tabla de la Unidad 3 antes de eliminarla. La
+| Ítem | Valor |
+|---|---|
+| Vehículo | encendido, ELM327 en OBD-II, `ELM327 v1.5` confirmado |
+| ESP32 | `COM8`, firmware `1.6.0-u4`, WiFi y MQTT conectados |
+| Telemetría | secuencias 4 a 19, una cada 10 s |
+| RPM reales | 1077 a 1227 RPM en ralentí |
+| Temperatura | subió de 45 °C a 64 °C |
+| Voltaje | 13.9 a 14.1 V |
+| Velocidad | 0 km/h (auto detenido) |
+| Combustible | `N/D` (PID no soportado por el vehículo) |
+| App | `EN VIVO`, `source=dynamodb`, estado `CONECTADO` |
+| Historial | 18 muestras y gráfico de temperatura |
+| Auto apagado | último dato 04:35:53; la app pasa a `SIN CONEXIÓN` |
+
+### 12.1 Corrección del estado offline
+
+La primera versión de `to_api_status` devolvía `offline: false` para cualquier
+item de DynamoDB. Con el auto apagado, la app seguía mostrando `EN VIVO` con
+datos de varios minutos antes.
+
+- El backend ahora marca `offline` cuando el `ts` tiene más de 60 s
+  (`STALE_AFTER_MS`); la telemetría llega cada 10 s.
+- La app usa `data.timestamp` como “Última actualización” en vez de la hora del
+  sondeo.
+- `deploy_api.py` conserva el `JWT_SECRET_KEY` ya configurado cuando no existe
+  `codigo/.env`, para no sobrescribirlo con una cadena vacía.
+- El secreto se regeneró y quedó solo en la variable de entorno de la Lambda;
+  no se imprimió ni se versionó. Los tokens anteriores dejaron de ser válidos.
+
+| Prueba | Resultado |
+|---|---|
+| `test_api_lambda.py` | todas las comprobaciones pasan, incluida la marca de dato antiguo |
+| Historial desde la app | 200 con 18 muestras y gráfico |
+| Auto apagado | `offline: true`, banner `SIN CONEXIÓN`, última actualización 04:35:53 |
+| Limpieza | 18 items borrados de `u4_telemetry`; usuario de prueba eliminado |
+
+Evidencias: `evidencias/android/20261201_4e_monitoreo_vivo.png`,
+`..._4e_monitoreo_vivo2.png`, `..._4e_historial_vivo.png`,
+`..._4e_monitoreo_auto_apagado.png`, `..._4e_monitoreo_offline.png`,
+`..._4e_gradle_assembleDebug.log`, `..._4e_logcat.txt`, `..._4e_proxy.log` y
+`evidencias/aws/20261201_4e_test_api_lambda.log`, `..._4e_deploy_api.log`,
+`..._4e_prueba_historial.log`, `..._4e_limpieza.log`.
+
+## 13. Pendiente después de 4E
+
+1. Exportar una copia local de la tabla de la Unidad 3 antes de eliminarla. La
    eliminación de recursos antiguos se hace solo con autorización y después de
    validar U4.
-3. Completar informe, video y documentación final.
+2. Completar informe, video y documentación final.
 
-## 13. Evidencias
+## 14. Evidencias
 
 ```
 evidencias/
@@ -566,7 +610,15 @@ evidencias/
 │  ├─ 20261201_4d_notificacion.png
 │  ├─ 20261201_4d_alerta_combustible.png
 │  ├─ 20261201_4d_alerta_prueba.png
-│  └─ 20261201_4d_logcat.txt
+│  ├─ 20261201_4d_logcat.txt
+│  ├─ 20261201_4e_gradle_assembleDebug.log
+│  ├─ 20261201_4e_proxy.log
+│  ├─ 20261201_4e_monitoreo_vivo.png
+│  ├─ 20261201_4e_monitoreo_vivo2.png
+│  ├─ 20261201_4e_historial_vivo.png
+│  ├─ 20261201_4e_monitoreo_auto_apagado.png
+│  ├─ 20261201_4e_monitoreo_offline.png
+│  └─ 20261201_4e_logcat.txt
 ├─ aws/
 │  ├─ 20261201_test_api_lambda_u4.log
 │  ├─ 20261201_policy_template_u4.log
@@ -588,7 +640,11 @@ evidencias/
 │  ├─ 20261201_4c2_usuario_app.log
 │  ├─ 20261201_4c2_publicacion_demo.log
 │  ├─ 20261201_4c2_limpieza.log
-│  └─ 20261201_4d_limpieza.log
+│  ├─ 20261201_4d_limpieza.log
+│  ├─ 20261201_4e_test_api_lambda.log
+│  ├─ 20261201_4e_deploy_api.log
+│  ├─ 20261201_4e_prueba_historial.log
+│  └─ 20261201_4e_limpieza.log
 └─ esp32/
    ├─ 20261201_pio_stage3_u4.log
    ├─ 20261201_m4b_pio_stage3.log
@@ -597,7 +653,7 @@ evidencias/
    └─ 20261201_validate_telemetry_selftest_u4.log
 ```
 
-## 14. Commits
+## 15. Commits
 
 M3:
 
@@ -615,4 +671,6 @@ M4 y 4C/4D:
 - `b223d36` prueba de la app U4 en emulador.
 - `1745205` registro/login con `u4_users`, JWT y throttling.
 - `f6149df` URL de API Gateway y prueba de registro, login y monitoreo.
-- Commit de 4D: alertas sonora y visual más este registro y sus evidencias.
+- `102788c` alertas sonora y visual.
+- Commit de 4E: prueba con el vehículo real, estado offline por antigüedad y
+  conservación del secreto JWT en los despliegues.

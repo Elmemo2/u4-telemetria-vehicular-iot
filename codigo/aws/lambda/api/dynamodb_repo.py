@@ -1,10 +1,14 @@
 """Repositorio DynamoDB de telemetría de U4."""
+import time
 from datetime import datetime, timezone
 from decimal import Decimal
 from typing import Any, Dict, List, Optional
 
 import boto3
 from boto3.dynamodb.conditions import Key
+
+# La telemetria llega cada 10 s; 60 s sin datos se considera estacion.
+STALE_AFTER_MS = 60_000
 
 
 def _normalize(value: Any) -> Any:
@@ -30,8 +34,15 @@ def to_dynamo_value(value: Any) -> Any:
     return value
 
 
-def to_api_status(item: Dict[str, Any]) -> Dict[str, Any]:
+def to_api_status(
+    item: Dict[str, Any],
+    now_ms: Optional[int] = None,
+    stale_after_ms: int = STALE_AFTER_MS,
+) -> Dict[str, Any]:
     data = normalize_item(item)
+    ts = int(data.get("ts", 0) or 0)
+    ahora = int(time.time() * 1000) if now_ms is None else int(now_ms)
+    vencido = bool(ts) and (ahora - ts) > stale_after_ms
     return {
         "vehicleStatus": data.get("vehicleStatus", "CONNECTED"),
         "rpm": data.get("rpm", 0),
@@ -41,9 +52,9 @@ def to_api_status(item: Dict[str, Any]) -> Dict[str, Any]:
         "fuel": data.get("fuel", 0),
         "engineStatus": data.get("engineStatus", "NORMAL"),
         "capabilities": data.get("capabilities", {}),
-        "timestamp": data.get("ts", 0),
+        "timestamp": ts,
         "source": "dynamodb",
-        "offline": False,
+        "offline": vencido,
     }
 
 

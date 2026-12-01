@@ -345,16 +345,30 @@ def main() -> int:
 
     FUNCTION_NAME = args.function
 
-    jwt_secret = leer_jwt_secret()
-    if not jwt_secret:
-        print("Aviso: no se encontro JWT_SECRET_KEY en codigo/.env.")
-        print("La API respondera 401 hasta configurarla.")
-
     lam = boto3.client("lambda", region_name=REGION)
     iam = boto3.client("iam")
     apigw = boto3.client("apigatewayv2", region_name=REGION)
     dynamodb = boto3.client("dynamodb", region_name=REGION)
     sts = boto3.client("sts")
+
+    jwt_secret = leer_jwt_secret()
+    if not jwt_secret:
+        # No sobrescribir un secreto ya configurado con una cadena vacia.
+        try:
+            actual = (
+                lam.get_function_configuration(FunctionName=FUNCTION_NAME)
+                .get("Environment", {})
+                .get("Variables", {})
+                .get("JWT_SECRET_KEY", "")
+            )
+        except ClientError:
+            actual = ""
+        if actual:
+            jwt_secret = actual
+            print("JWT_SECRET_KEY: se conserva el valor actual de la funcion.")
+        else:
+            print("Aviso: no se encontro JWT_SECRET_KEY en codigo/.env.")
+            print("La API respondera 401 hasta configurarla.")
 
     try:
         account = sts.get_caller_identity()["Account"]

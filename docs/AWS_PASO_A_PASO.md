@@ -94,7 +94,9 @@ python codigo\aws\deploy_api.py
 ```
 
 `setup_users.py` crea la tabla `u4_users`. El secreto JWT debe ser el mismo en
-cada despliegue; si se cambia, los tokens anteriores dejan de valer. El script
+cada despliegue; si se cambia, los tokens anteriores dejan de valer. Si
+`JWT_SECRET_KEY` no está en el entorno ni en `codigo/.env`, `deploy_api.py`
+conserva el valor que ya tenga la función en lugar de borrarlo. El script
 empaqueta `lambda_function.py`, `dynamodb_repo.py` y `users_repo.py`; crea o
 actualiza la función `u4-api` y la HTTP API `u4-api` con las rutas:
 
@@ -138,6 +140,11 @@ registro a 1 req/s (burst 3); al superarlo responde 429.
 5. En DynamoDB, comprobar el item en `u4_telemetry`.
 6. Llamar `/api/health` y `/api/vehicle/status` con el JWT.
 7. Abrir la app, iniciar sesión y ver el monitoreo.
+
+`/api/vehicle/status` marca `offline: true` cuando el último dato tiene más de
+60 s; la app muestra `SIN CONEXIÓN` y conserva las últimas lecturas. La
+telemetría en vivo se publica cada 10 s, así que 60 s equivalen a seis envíos
+perdidos.
 
 ## 8. Problemas frecuentes
 
