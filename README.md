@@ -1,22 +1,24 @@
-# EVA3 Unidad 4 — Telemetría OBD-II en AWS IoT
+# U4 — Telemetría OBD-II en AWS IoT
 
-Entregable de la Unidad 4: ESP32 que lee datos OBD-II reales de un ELM327 y los
+Entregable de la Unidad 4: un ESP32 lee datos OBD-II reales de un ELM327 y los
 publica en AWS IoT Core; una regla los guarda en DynamoDB y una API serverless
-los sirve a la app Android, que además alerta al conductor (sonido + pantalla).
+los sirve a la app Android, que además alerta al conductor con sonido y aviso
+en pantalla.
 
-> Este repositorio es una copia de trabajo de la entrega. La carpeta de la
-> Unidad 3 se conserva aparte como referencia y no se modifica.
+> La carpeta de la Unidad 3 (`codigo APK y extras`) se conserva intacta como
+> referencia del trabajo anterior. Este repositorio es la copia de trabajo de
+> la Unidad 4 y no tiene remoto.
 
 ## Estructura
 
 ```
 codigo/
-  android/          app Kotlin (Jetpack Compose)
+  android/          app Kotlin (Jetpack Compose); applicationId com.example.u4
   esp32/            firmware PlatformIO + certificados (no versionados)
   aws/              scripts de infraestructura + Lambda de la API
     lambda/api/     handler + dynamodb_repo.py (paquete autocontenido)
   tools/            validador del JSON de telemetría + modelos
-docs/               documentación técnica
+docs/               documentación técnica de la Unidad 4
 evidencias/         capturas y logs de las pruebas
 informe/            informe final (informe/referencia/ no se versiona)
 video/              material del video
@@ -40,8 +42,9 @@ Copy-Item codigo\esp32\src\secrets.example.h codigo\esp32\src\secrets.h
 python codigo\aws\setup_esp32_thing.py --ecc
 
 # 3. Infraestructura
-python codigo\aws\setup_iot_rule.py     # regla IoT -> DynamoDB
-python codigo\aws\deploy_api.py         # Lambda + API Gateway
+python codigo\aws\setup_aws.py             # tabla u4_telemetry
+python codigo\aws\setup_iot_rule.py        # regla IoT -> DynamoDB
+python codigo\aws\deploy_api.py            # Lambda + API Gateway
 
 # 4. Firmware
 cd codigo\esp32
@@ -51,6 +54,9 @@ pio run -e stage3 -t upload --upload-port COM8
 cd ..\android
 .\gradlew.bat :app:assembleDebug
 ```
+
+La tabla `u4_users` y las rutas `/api/login` y `/api/register` se agregan en la
+etapa 4C-1, junto con el cambio de URL base de la app.
 
 ## Verificación sin hardware
 
@@ -66,7 +72,7 @@ python codigo\aws\test_api_lambda.py
 
 | Dato | Dónde | Valor |
 |---|---|---|
-| Cuenta AWS | `codigo/aws/*.py` | `<ID_CUENTA>` |
+| Cuenta AWS | sustituida por el script al ejecutar | `<ID_CUENTA>` |
 | Endpoint IoT Core | `codigo/esp32/src/config.h` | `<ENDPOINT_IOT>` |
 | WiFi | `codigo/esp32/src/secrets.h` (ignorado) | `<WIFI_SSID>` |
 | Clave HMAC | `codigo/esp32/src/secrets.h` (ignorado) | no se versiona |

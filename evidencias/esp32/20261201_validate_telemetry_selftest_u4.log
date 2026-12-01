@@ -1,10 +1,10 @@
 ﻿== Vector sintetico (debe coincidir con 't' del firmware) ==
-canonical: esp32-u4-01|1796094215319|1|1850|62|87|13.8|0
-{"deviceId": "esp32-u4-01", "ts": 1796094215319, "seq": 1, "rpm": 1850, "speed": 62, "temperature": 87, "voltage": 13.8, "fuel": 0, "vehicleStatus": "CONECTADO", "engineStatus": "NORMAL", "capabilities": {"rpm": true, "speed": true, "temperature": true, "voltage": true, "fuel": false}, "hmac": "a2e8e03bad7ae3803f248babad22ab096b5ed5ad63ce53ed4e82f9a45b84c1d2"}
+canonical: esp32-u4-01|1796094555898|1|1850|62|87|13.8|0
+{"deviceId": "esp32-u4-01", "ts": 1796094555898, "seq": 1, "rpm": 1850, "speed": 62, "temperature": 87, "voltage": 13.8, "fuel": 0, "vehicleStatus": "CONECTADO", "engineStatus": "NORMAL", "capabilities": {"rpm": true, "speed": true, "temperature": true, "voltage": true, "fuel": false}, "hmac": "93c55b13bc2561279a7a88868301d0635cf82bbf500e87925ee5f876ff183813"}
 
 Contrato OK
   deviceId    : esp32-u4-01
-  ts          : 1796094215319
+  ts          : 1796094555898
   seq         : 1
   rpm         : 1850
   speed       : 62

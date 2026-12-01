@@ -23,13 +23,13 @@ Dependency Graph
 Building in release mode
 prepare_file([".pio\build\stage3\root-ca.pem.txt.o"], ["certs\root-ca.pem"])
 prepare_file([".pio\build\stage3\device.crt.pem.txt.o"], ["certs\device.crt.pem"])
-Converting .pio\build\stage3\root-ca.pem.txt.o
 prepare_file([".pio\build\stage3\device.key.pem.txt.o"], ["certs\device.key.pem"])
+Converting .pio\build\stage3\root-ca.pem.txt.o
 Converting .pio\build\stage3\device.crt.pem.txt.o
 Converting .pio\build\stage3\device.key.pem.txt.o
-revert_original_file([".pio\build\stage3\device.crt.pem.txt.o"], ["certs\device.crt.pem"])
 revert_original_file([".pio\build\stage3\root-ca.pem.txt.o"], ["certs\root-ca.pem"])
 revert_original_file([".pio\build\stage3\device.key.pem.txt.o"], ["certs\device.key.pem"])
+revert_original_file([".pio\build\stage3\device.crt.pem.txt.o"], ["certs\device.crt.pem"])
 Compiling .pio\build\stage3\src\aws_iot.cpp.o
 Compiling .pio\build\stage3\src\main_stage3.cpp.o
 Compiling .pio\build\stage3\src\obd_elm327.cpp.o
@@ -72,8 +72,8 @@ Compiling .pio\build\stage3\FrameworkArduino\IPv6Address.cpp.o
 Compiling .pio\build\stage3\FrameworkArduino\MD5Builder.cpp.o
 Compiling .pio\build\stage3\FrameworkArduino\Print.cpp.o
 Compiling .pio\build\stage3\FrameworkArduino\Stream.cpp.o
-Compiling .pio\build\stage3\FrameworkArduino\StreamString.cpp.o
 Archiving .pio\build\stage3\lib0ca\libBluetoothSerial.a
+Compiling .pio\build\stage3\FrameworkArduino\StreamString.cpp.o
 Compiling .pio\build\stage3\FrameworkArduino\Tone.cpp.o
 Compiling .pio\build\stage3\FrameworkArduino\USB.cpp.o
 Compiling .pio\build\stage3\FrameworkArduino\USBCDC.cpp.o
@@ -123,9 +123,9 @@ esptool.py v4.11.0
 Creating esp32 image...
 Merged 27 ELF sections
 Successfully created esp32 image.
-========================= [SUCCESS] Took 43.19 seconds =========================
+========================= [SUCCESS] Took 43.23 seconds =========================
 
 Environment    Status    Duration
 -------------  --------  ------------
-stage3         SUCCESS   00:00:43.194
-========================= 1 succeeded in 00:00:43.194 =========================
+stage3         SUCCESS   00:00:43.228
+========================= 1 succeeded in 00:00:43.228 =========================

@@ -1,330 +1,147 @@
-# AWS paso a paso — DynamoDB e IoT Core (EVA3)
+# AWS paso a paso — U4
 
-> **Para quién es esta guía:** para que tú crees y expliques la parte de AWS.
-> El código de la Raspberry, el ESP32 y Android lo automatiza el agente.
-> Tiempo estimado: 25–35 minutos.
+Guía de la infraestructura de la Unidad 4. Los nombres de los recursos son los
+de U4; la cuenta y el endpoint se muestran como marcadores para no publicar
+datos reales.
 
-## Antes de empezar
+## 1. Antes de empezar
 
-- Región: **us-east-1 (Norte de Virginia)**. Verifícala arriba a la derecha en la consola.
-- Cuenta del laboratorio: `<ID_CUENTA>` (se ve como `7126-4317-8940`).
-- **No crees usuarios ni roles IAM.** AWS Academy ya te da credenciales temporales.
-- Certificado y Thing existentes: `RASPBERRYpi`.
-- Endpoint IoT: `<ENDPOINT_IOT>`.
+| Dato | Valor U4 |
+|---|---|
+| Región | `us-east-1` |
+| Tabla | `u4_telemetry` |
+| Regla | `u4_telemetry_a_dynamodb` |
+| Thing | `esp32-u4-01` |
+| Política | `U4-ESP32-Policy` |
+| Lambda / API | `u4-api` |
+| Tabla de usuarios | `u4_users` (4C-1) |
+| Cuenta | `<ID_CUENTA>` |
+| Endpoint IoT | `<ENDPOINT_IOT>` |
 
-### Lo que vas a crear
+Las credenciales de AWS Academy se cargan en el entorno o en
+`~/.aws/credentials`. No se guardan en el repositorio.
 
-| Recurso | Nombre | Para qué |
-|---|---|---|
-| Tabla DynamoDB | `eva3_telemetry` | Guardar la telemetría del ESP32 |
-| Política IoT | `EVA3-Pi-Policy` | Permitir que la Raspberry publique/reciba en `eva3/#` |
+## 2. Tabla DynamoDB
 
----
-
-## 1. DynamoDB: entiende el modelo antes de crear la tabla
-
-DynamoDB es una base **NoSQL** de tipo clave-valor/documento. No tiene tablas
-relacionales ni `JOIN`; se consulta por claves.
-
-Nuestra tabla guarda lecturas de telemetría:
-
-| Atributo | Tipo | Rol |
-|---|---|---|
-| `deviceId` | String | **Partition key**: agrupa todos los datos de un dispositivo |
-| `ts` | Number | **Sort key**: epoch en milisegundos; ordena por tiempo |
-| `seq` | Number | Número de secuencia del ESP32 (anti-replay) |
-| `rpm`, `speed`, `temperature`, `voltage`, `fuel` | Number | Métricas simuladas |
-| `vehicleStatus`, `engineStatus` | String | Estado del vehículo |
-| `hmacValid` | Boolean | Si la firma HMAC era válida |
-| `origin` | String | Origen del dato (`esp32`) |
-
-**¿Por qué esta clave?** Con `deviceId = esp32-eva3-01` y `ts` ordenado, podemos
-pedir “la última lectura” o “el historial de los últimos 50 datos” sin recorrer
-toda la tabla. Es el patrón típico de series de tiempo.
-
-**¿Por qué no RDS para la telemetría?** RDS es relacional y va bien para usuarios
-y login; DynamoDB escala mejor para muchas escrituras por segundo y esquema
-flexible. Por eso EVA3 mantiene usuarios en RDS y telemetría en DynamoDB.
-
-### 1.1 Crear la tabla en la consola
-
-1. Busca **DynamoDB** en la barra superior.
-2. Menú izquierdo → **Tablas** → **Crear tabla**.
-3. Completa:
-   - **Nombre de la tabla:** `eva3_telemetry`
-   - **Clave de partición:** `deviceId` — tipo **String**
-   - Marca **Agregar clave de ordenación**: `ts` — tipo **Number**
-   - **Configuración de la tabla:** **Configuración predeterminada** (o
-     **Capacidad bajo demanda / On-demand**).
-   - Cifrado: déjalo por defecto.
-4. **Crear tabla** y espera a que el estado sea **Activa**.
-
-> Si el laboratorio no permite “On-demand”, elige **Capacidad aprovisionada**
-> con 5 RCU y 5 WCU. Es suficiente para la demo.
-
-### 1.2 Insertar un ítem de prueba
-
-1. Abre la tabla `eva3_telemetry`.
-2. Pestaña **Explorar elementos** → **Crear elemento**.
-3. En la vista de formulario agrega:
-
-| Atributo | Tipo | Valor |
-|---|---|---|
-| `deviceId` | String | `esp32-eva3-01` |
-| `ts` | Number | el epoch actual en ms (ver abajo) |
-| `seq` | Number | `1` |
-| `rpm` | Number | `1850` |
-| `speed` | Number | `62` |
-| `temperature` | Number | `87` |
-| `voltage` | Number | `13.8` |
-| `fuel` | Number | `72` |
-| `vehicleStatus` | String | `CONNECTED` |
-| `engineStatus` | String | `NORMAL` |
-| `hmacValid` | Boolean | `true` |
-| `origin` | String | `esp32` |
-
-Para obtener el epoch en ms, en **CloudShell** ejecuta:
-
-```bash
-date +%s%3N
+```powershell
+python codigo\aws\setup_aws.py
 ```
 
-Copia ese número en `ts`. Guarda el ítem.
+Resultado esperado:
 
-### 1.3 Consultar el ítem
+- Tabla `u4_telemetry` activa.
+- Partition key `deviceId` (String).
+- Sort key `ts` (Number).
+- Facturación `PAY_PER_REQUEST` o 5/5 si la cuenta no la permite.
 
-1. En **Explorar elementos**, elige **Consultar**.
-2. Partition key: `esp32-eva3-01`.
-3. Sort key: `ts` → **Mayor que** → `0`.
-4. Deberías ver el ítem insertado.
+La tabla guarda un item por mensaje. No se migran los datos de la Unidad 3.
 
-Esto es exactamente lo que hará la API Flask para mostrar el último dato y el
-historial.
+## 3. Thing, política y certificado
 
-### 1.4 ¿Qué mostrar en el video?
+```powershell
+python codigo\aws\setup_esp32_thing.py --ecc
+```
 
-- La tabla con estado **Activa**.
-- La pestaña **Elementos** con el ítem de prueba.
-- Una consulta por `deviceId` ordenada por `ts`.
-- Explicar: “partition key agrupa por dispositivo, sort key ordena por tiempo”.
+El script usa `sts:GetCallerIdentity` para obtener `<ID_CUENTA>`, lee
+`codigo/aws/iot-policy.json` y sustituye `<ID_CUENTA>` y `<CLIENT_ID>`.
 
----
-
-## 2. IoT Core: política de mínimo privilegio
-
-El certificado X.509 autentica el dispositivo, pero **no autoriza nada por sí
-solo**. La política IoT define qué puede hacer: conectarse con un `clientId`,
-publicar en ciertos topics y suscribirse a otros.
-
-Nuestra política permite solo:
-
-- Conectarse como `eva3-pi-gateway` o `eva3-pi-api` (clientes de la Raspberry).
-- Publicar y recibir en `eva3/*`.
-- Suscribirse a `eva3/*`.
-
-No permite administrar IoT, ni tocar otros topics, ni usar otro clientId.
-
-### 2.1 Crear la política
-
-1. Busca **IoT Core**.
-2. Menú izquierdo → **Seguridad** → **Políticas** → **Crear política**.
-3. **Nombre:** `EVA3-Pi-Policy`.
-4. En **Documento de política**, cambia a la pestaña **JSON** y pega:
+La política `U4-ESP32-Policy` queda con mínimo privilegio:
 
 ```json
 {
-  "Version": "2012-10-17",
-  "Statement": [
-    {
-      "Effect": "Allow",
-      "Action": "iot:Connect",
-      "Resource": "arn:aws:iot:us-east-1:<ID_CUENTA>:client/eva3-pi-*"
-    },
-    {
-      "Effect": "Allow",
-      "Action": [
-        "iot:Publish",
-        "iot:Receive"
-      ],
-      "Resource": "arn:aws:iot:us-east-1:<ID_CUENTA>:topic/eva3/*"
-    },
-    {
-      "Effect": "Allow",
-      "Action": "iot:Subscribe",
-      "Resource": "arn:aws:iot:us-east-1:<ID_CUENTA>:topicfilter/eva3/*"
-    }
-  ]
+  "Effect": "Allow",
+  "Action": "iot:Connect",
+  "Resource": "arn:aws:iot:us-east-1:<ID_CUENTA>:client/esp32-u4-01"
 }
 ```
 
-5. **Crear**.
+y permisos de publicación/recepción/suscripción solo en `u4/*`.
 
-### 2.2 Adjuntarla al certificado
+El certificado se guarda en `codigo/esp32/certs/` como `device.crt.pem` y
+`device.key.pem`. La CA raíz es `AmazonRootCA1.pem`, guardada como
+`root-ca.pem`.
 
-1. IoT Core → **Seguridad** → **Certificados**.
-2. Busca el certificado asociado al Thing `RASPBERRYpi`. Si no lo ves, abre
-   **Administrar** → **Objetos** → `RASPBERRYpi` → **Certificados**.
-3. Haz clic en el certificado → pestaña **Políticas** → **Adjuntar política**.
-4. Selecciona `EVA3-Pi-Policy` → **Adjuntar**.
+## 4. Regla IoT -> DynamoDB
 
-### 2.3 Quitar la política antigua (mínimo privilegio)
-
-En el mismo certificado, pestaña **Políticas**:
-
-1. Selecciona la política antigua que solo permitía `sdk/test/*`.
-2. **Desadjuntar**.
-
-Así el certificado queda solo con `EVA3-Pi-Policy`.
-
-> **No borres el certificado.** La Raspberry ya tiene el `.pem` y el `.key`; si
-> lo borras, hay que generar otro y volver a copiarlo a la VM.
-
-### 2.4 Verificar (opcional, en CloudShell)
-
-```bash
-CERT_ARN=$(aws iot list-thing-principals \
-  --thing-name RASPBERRYpi \
-  --query 'principals[0]' --output text --region us-east-1)
-
-echo "$CERT_ARN"
-
-aws iot list-attached-policies \
-  --target "$CERT_ARN" \
-  --region us-east-1
+```powershell
+python codigo\aws\setup_iot_rule.py
 ```
 
-Debe aparecer `EVA3-Pi-Policy`.
+La regla `u4_telemetry_a_dynamodb` usa:
 
-### 2.5 ¿Qué mostrar en el video?
-
-- La política `EVA3-Pi-Policy` abierta en JSON.
-- El certificado con la política adjunta.
-- Explicar: “el certificado autentica; la política autoriza solo `eva3/#` y el
-  clientId `eva3-pi-gateway`”.
-
----
-
-## 3. Probar MQTT
-
-### 3.1 Prueba desde la consola (no usa el certificado de la Pi)
-
-1. IoT Core → **Probar** → **Cliente de pruebas MQTT**.
-2. En **Suscribirse a un tema**, escribe `eva3/#` → **Suscribirse**.
-3. En **Publicar en un tema**, escribe `eva3/test`, payload `{"ok":true}` →
-   **Publicar**.
-4. Debes ver el mensaje en la lista de suscripciones.
-
-Esto demuestra que el broker y los topics funcionan. La política del certificado
-se prueba en el paso 3.2.
-
-### 3.2 Prueba desde la Raspberry (la hará el agente)
-
-Cuando termines la política, avísame. Yo ejecutaré desde la VM:
-
-```bash
-mosquitto_sub \
-  --cafile ~/eva3/certs/AmazonRootCA1.pem \
-  --cert ~/eva3/certs/RASPBERRYpi.cert.pem \
-  --key ~/eva3/certs/RASPBERRYpi.private.key \
-  -h <ENDPOINT_IOT> \
-  -p 8883 -i eva3-pi-gateway -t 'eva3/#' -v
+```sql
+SELECT deviceId, ts, seq, rpm, speed, temperature, voltage, fuel,
+       vehicleStatus, engineStatus, capabilities, hmac
+FROM 'u4/telemetry/+'
 ```
 
-y publicaré desde la consola AWS en `eva3/test`. Si llega el mensaje, el
-certificado y la política están bien.
+y la acción `dynamodbv2.putItem` sobre `u4_telemetry`. El rol es `LabRole` si
+confía en `iot.amazonaws.com`; si no, `U4-IoT-DynamoDB-Role`.
 
-### 3.3 Prueba negativa (para la rúbrica)
+Verificación en la consola:
 
-Desde la VM, intenta conectarte con otro clientId:
+1. IoT Core -> Reglas -> `u4_telemetry_a_dynamodb`.
+2. Estado: habilitada.
+3. Dinamización: `u4/telemetry/+`.
+4. Destino: tabla `u4_telemetry`.
 
-```bash
-mosquitto_pub \
-  --cafile ~/eva3/certs/AmazonRootCA1.pem \
-  --cert ~/eva3/certs/RASPBERRYpi.cert.pem \
-  --key ~/eva3/certs/RASPBERRYpi.private.key \
-  -h <ENDPOINT_IOT> \
-  -p 8883 -i cliente-no-autorizado -t 'eva3/test' -m 'x'
+## 5. Lambda y API Gateway
+
+```powershell
+$env:JWT_SECRET_KEY = "<secreto-largo-aleatorio>"
+python codigo\aws\deploy_api.py
 ```
 
-Debe fallar o desconectarse: la política solo permite los clientes `eva3-pi-*`.
-Eso demuestra mínimo privilegio.
+El script empaqueta `lambda_function.py` y `dynamodb_repo.py`; crea o actualiza
+la función `u4-api` y la HTTP API `u4-api` con las rutas:
 
----
+- `GET /api/health`
+- `GET /api/vehicle/status`
+- `GET /api/vehicle/history`
+- `OPTIONS` para CORS
 
-## 4. Credenciales para que la Raspberry escriba en DynamoDB
+La URL base resultante se usa en la app Android. No se cambia la URL de la app
+hasta cerrar 4C-1 (login/registro), para no dejar el login apuntando a una API
+que aún no lo implementa.
 
-> Esto es **aparte** del certificado. El certificado sirve para MQTT; DynamoDB
-> usa credenciales IAM temporales (SigV4).
+## 6. Usuarios (4C-1)
 
-1. En AWS Academy, abre **AWS Details** → **AWS CLI** → **Show**.
-2. Copia `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` y `AWS_SESSION_TOKEN`.
-3. En la VM, ejecuta el script que dejé en `~/eva3/scripts/aws_credentials.sh`:
-   te pedirá las tres valores y escribirá `~/.aws/credentials` con permisos `600`.
-4. Verifica:
+La tabla `u4_users` se crea en la etapa 4C-1 con:
 
-```bash
-python3 - <<'PY'
-import boto3
-print(boto3.client("sts").get_caller_identity())
-PY
-```
+- Partition key `username` (String).
+- Atributos `password_hash`, `salt`, `created_at`.
 
-5. Las credenciales caducan al cerrar el laboratorio. Al inicio de cada sesión,
-   vuelve a ejecutar el script. El gateway tiene buffer SQLite para no perder
-   datos mientras las refrescas.
+Rutas nuevas:
 
----
+- `POST /api/register`
+- `POST /api/login`
 
-## 5. Guion corto para el video
+El hash debe ser compatible con el formato de la app. El secreto JWT se lee de
+`JWT_SECRET_KEY` en la Lambda; nunca se escribe en el código.
 
-> “Para la base de datos usé DynamoDB, una base NoSQL. La tabla se llama
-> `eva3_telemetry` y usa `deviceId` como partition key y `ts` como sort key.
-> Esa combinación me permite consultar la última lectura y el historial de un
-> dispositivo sin escanear toda la tabla. La telemetría llega desde el ESP32 por
-> MQTT local, la Raspberry la publica en AWS IoT Core por TLS y la escribe en
-> DynamoDB con boto3. Los usuarios siguen en RDS porque son datos relacionales.
-> En IoT Core creé la política `EVA3-Pi-Policy`, que solo permite el clientId
-> `eva3-pi-gateway` y los topics `eva3/#`. El certificado autentica el
-> dispositivo y la política limita lo que puede hacer.”
+## 7. Prueba punta a punta
 
-Preguntas que te pueden hacer:
+1. Grabar el firmware con el certificado real.
+2. Encender el vehículo y esperar el escaneo OBD.
+3. Publicar desde el monitor serie con `x` o esperar el envío automático.
+4. En IoT Core, suscribirse a `u4/telemetry/#` y ver el JSON.
+5. En DynamoDB, comprobar el item en `u4_telemetry`.
+6. Llamar `/api/health` y `/api/vehicle/status` con el JWT.
+7. Abrir la app, iniciar sesión y ver el monitoreo.
 
-- **¿Por qué DynamoDB y no RDS?** Porque la telemetría es una serie de tiempo con
-  muchas escrituras y esquema flexible; RDS se queda para usuarios.
-- **¿Qué pasa si se cae AWS?** El gateway guarda en SQLite y reintenta; la API
-  responde con caché y marca `degraded`.
-- **¿Cómo evitas que un dispositivo lea datos de otro?** La ACL local y la
-  política IoT limitan los topics; además se valida `deviceId` y HMAC.
-- **¿Cómo proteges las credenciales?** No se commitean, están en `.env` y
-  `~/.aws/credentials` con permisos `600`, y caducan.
+## 8. Problemas frecuentes
 
----
+| Síntoma | Causa probable |
+|---|---|
+| `Not authorized` al conectar | Política no adjunta, clientId o topic incorrecto |
+| El mensaje llega a MQTT pero no a DynamoDB | Regla deshabilitada o rol sin `dynamodb:PutItem` |
+| `/api/health` devuelve `mqtt: down` | Último dato viejo o `DEVICE_ID` distinto |
+| 401 en la app | JWT vencido o `JWT_SECRET_KEY` distinto |
+| No aparece el certificado | Se generó en otro thing o no se copió a `certs/` |
+| El ELM327 no aparece | Vehículo apagado, adaptador sin alimentación o Bluetooth ocupado |
 
-## 6. Solución de problemas
+## 9. Limpieza
 
-| Síntoma | Causa probable | Solución |
-|---|---|---|
-| `AccessDeniedException` en DynamoDB | Credenciales expiradas o región incorrecta | Refresca AWS Academy y usa `us-east-1` |
-| `Not authorized` al conectar MQTT | Política no adjunta, clientId o topic incorrecto | Revisa la política y el `-i eva3-pi-gateway` |
-| No aparece el certificado | Está en otro Thing | IoT Core → Objetos → `RASPBERRYpi` → Certificados |
-| La tabla no aparece | Región equivocada | Cambia a `us-east-1` |
-| `ResourceAlreadyExistsException` | La tabla o política ya existe | Continúa; no la crees de nuevo |
-| Error al crear tabla On-demand | Restricción del laboratorio | Usa capacidad aprovisionada 5/5 |
-
----
-
-## 7. Checklist
-
-Marca cada paso cuando lo termines:
-
-- [x] Tabla `eva3_telemetry` creada y **Activa**.
-- [x] Ítem de prueba insertado y consultado por `deviceId` + `ts` (telemetría real).
-- [x] Política `EVA3-Pi-Policy` creada con el JSON.
-- [x] Política adjuntada al certificado de `RASPBERRYpi`.
-- [x] Política antigua `RASPBERRYpi-Policy` eliminada (ya no estaba en uso).
-- [ ] Mensaje de prueba recibido en el cliente MQTT de la consola (opcional).
-- [x] Prueba desde la Raspberry: TLS 8883 y mensaje de ida y vuelta.
-- [x] Credenciales cargadas en la VM y escritura real en DynamoDB.
-
-Cuando termines, avísame con lo que viste en cada paso. Yo verifico y sigo con
-el gateway, la API y Android.
+Los recursos de la Unidad 3 se conservan hasta validar U4. Antes de eliminarlos
+se exporta una copia local de su tabla. La eliminación se hace solo con
+autorización y después de comprobar que U4 funciona con datos reales.
