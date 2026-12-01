@@ -7,7 +7,8 @@ repositorio.
 - **Repositorio:** `UNIDAD 4/Entregables`, rama `main`, sin remoto.
 - **Alcance:** firmware ESP32 + AWS + API + app Android + documentación.
 - **Estado:** M1, M2 y M3 cerrados; M4a (recursos AWS nuevos) cerrado; M4b
-  pendiente.
+  (publicación sintética y build) cerrado; pendiente el reporte del monitor
+  serie del ESP32.
 
 ## 1. Decisiones
 
@@ -251,20 +252,100 @@ Evidencias: `evidencias/aws/20261201_m4a_crear_tabla_u4.log`,
 `20261201_m4a_verificacion.log`, `20261201_m4a_certs_verificacion.log` y
 `20261201_m4a_cert_key_match.log`.
 
-## 6. Pendiente para M4b
+## 6. M4b — Publicación sintética y build para el ESP32 (01-12-2026)
 
-1. Publicar un JSON sintético por AWS CLI `iot-data` en
-   `u4/telemetry/esp32-u4-01` y confirmar el item en `u4_telemetry`.
-2. Borrar solo el item de prueba.
-3. Recompilar `stage3`, entregar el comando de upload y esperar el reporte del
-   monitor serie.
-4. Después de M4b: desplegar `u4-api` (M4c), 4C-1, alertas y prueba con el
-   vehículo.
-5. Exportar una copia local de la tabla de la Unidad 3 antes de eliminarla. La
+El AWS CLI no está instalado en este equipo. La publicación se hizo con
+`boto3.client("iot-data").publish(...)`, la misma API `iot-data` que usa el CLI,
+contra el topic `u4/telemetry/esp32-u4-01`.
+
+### 6.1 JSON publicado
+
+| Campo | Valor |
+|---|---|
+| `deviceId` | `esp32-u4-01` (igual al del topic) |
+| `ts` | milisegundos actuales al momento de publicar |
+| `seq` | `1` |
+| `rpm` | `1850` |
+| `speed` | `62` |
+| `temperature` | `87` |
+| `voltage` | `13.8` |
+| `fuel` | `0` con `capabilities.fuel = false` |
+| `vehicleStatus` | `CONECTADO` |
+| `engineStatus` | `NORMAL` |
+| `hmac` | HMAC-SHA256 con `U4_HMAC_KEY` local; no se imprime la clave |
+
+La cadena canónica fue
+`esp32-u4-01|<ts_ms>|1|1850|62|87|13.8|0`. El JSON se validó localmente con
+`validate_telemetry.py` antes de publicar.
+
+### 6.2 Resultado en DynamoDB
+
+- El item apareció en `u4_telemetry` con los **12 campos**: `deviceId`, `ts`,
+  `seq`, `rpm`, `speed`, `temperature`, `voltage`, `fuel`, `vehicleStatus`,
+  `engineStatus`, `capabilities` y `hmac`.
+- `capabilities` se guardó como mapa con `rpm`, `speed`, `temperature`,
+  `voltage` en `true` y `fuel` en `false`.
+- La comparación payload <-> DynamoDB dio `OK (12 campos)`.
+- Se borró el item de prueba y la tabla quedó con **0 items**
+  (`TABLA LIMPIA OK`).
+
+### 6.3 Build
+
+| Prueba | Resultado |
+|---|---|
+| `pio run -e stage3` (clean) | SUCCESS 42.86 s |
+| RAM | 18.7 % (61 124 B de 327 680 B) |
+| Flash | 52.9 % (1 663 301 B de 3 145 728 B) |
+| `firmware.bin` | 1 669 872 B |
+| Certificados | `root-ca.pem`, `device.crt.pem` y `device.key.pem` incrustados |
+
+### 6.4 Comando de upload y monitor
+
+Desde PowerShell:
+
+```powershell
+cd "C:\Users\ATLAS OS\Desktop\inacap\Cuarto semestre\Aplicaciones para IOT\UNIDAD 4\Entregables\codigo\esp32"
+& "$env:USERPROFILE\.platformio\penv\Scripts\pio.exe" run -e stage3 -t upload --upload-port COM8
+& "$env:USERPROFILE\.platformio\penv\Scripts\pio.exe" device monitor --port COM8 --baud 115200
+```
+
+`COM8` es el CP210x del ESP32 detectado con `pio device list`.
+
+Después de que el monitor muestre WiFi, NTP y MQTT conectados, pulsar `x`. La
+salida esperada es:
+
+```text
+# Prueba sintetica publicada (no es una lectura del vehiculo)
+# canonical: esp32-u4-01|<ts_ms>|<seq>|1850|62|87|13.8|0
+JSON {"deviceId":"esp32-u4-01","ts":<ts_ms>,"seq":<seq>,"rpm":1850,"speed":62,"temperature":87,"voltage":13.8,"fuel":0,"vehicleStatus":"CONECTADO","engineStatus":"NORMAL","capabilities":{"rpm":true,"speed":true,"temperature":true,"voltage":true,"fuel":false},"hmac":"<64 hex>"}
+# MQTT: publicado seq=<seq> en u4/telemetry/esp32-u4-01
+```
+
+`<seq>` será `1` en la primera pulsación si la NVS `u4seq` está vacía y luego
+incrementa. Si MQTT aún no está listo, en vez de la última línea aparece
+`# MQTT: no conectado (...)`; en ese caso esperar y volver a pulsar `x`.
+
+### 6.5 Limpieza
+
+Al terminar cada verificación se borran los items de prueba de
+`u4_telemetry`; la tabla debe quedar solo con datos reales. En esta etapa quedó
+en 0 items.
+
+## 7. Pendiente después de M4b
+
+1. Recibir el reporte del monitor serie del usuario y confirmar el item real
+   publicado por `x` en `u4_telemetry`.
+2. Desplegar `u4-api` con `JWT_SECRET_KEY` en variable de entorno (M4c).
+3. Probar `/api/health`, `/api/vehicle/status` con y sin token y
+   `/api/vehicle/history`.
+4. 4C-1: tabla `u4_users`, registro/login y throttle; después cambiar la URL
+   base de la app.
+5. Alertas sonora y visual y prueba con el vehículo.
+6. Exportar una copia local de la tabla de la Unidad 3 antes de eliminarla. La
    eliminación de recursos antiguos se hace solo con autorización y después de
    validar U4.
 
-## 7. Evidencias
+## 8. Evidencias
 
 ```
 evidencias/
@@ -277,13 +358,16 @@ evidencias/
 │  ├─ 20261201_m4a_crear_regla_u4.log
 │  ├─ 20261201_m4a_verificacion.log
 │  ├─ 20261201_m4a_certs_verificacion.log
-│  └─ 20261201_m4a_cert_key_match.log
+│  ├─ 20261201_m4a_cert_key_match.log
+│  ├─ 20261201_m4b_publicacion_sintetica.log
+│  └─ 20261201_m4b_tabla_limpia.log
 └─ esp32/
    ├─ 20261201_pio_stage3_u4.log
+   ├─ 20261201_m4b_pio_stage3.log
    └─ 20261201_validate_telemetry_selftest_u4.log
 ```
 
-## 8. Commits
+## 9. Commits
 
 M3:
 
@@ -292,4 +376,8 @@ M3:
 - `c11cab3` app Android.
 - `572667b` documentación y evidencia.
 
-M4a: pendiente de commit con este registro y las evidencias.
+M4:
+
+- `25abbf4` recursos AWS de M4a y certificado real del ESP32.
+- El commit de M4b incluye este registro y las evidencias de publicación y
+  build.
