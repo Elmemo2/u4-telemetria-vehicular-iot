@@ -1,0 +1,27 @@
+﻿Salud:
+  OK  200
+  OK  status ok
+  OK  cloud ok
+  OK  mqtt ok (dato fresco)
+Sin token:
+  OK  401
+Token valido:
+  OK  200
+  OK  rpm
+  OK  voltage
+  OK  timestamp
+  OK  capabilities
+  OK  source
+Token expirado:
+  OK  401 expirado
+Token con firma alterada:
+  OK  401 firma
+Historial:
+  OK  200
+  OK  2 items
+  OK  created_at
+  OK  X-Data-Source
+Ruta desconocida:
+  OK  404
+
+Todas las comprobaciones pasaron.

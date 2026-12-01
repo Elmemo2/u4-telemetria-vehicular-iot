@@ -1,0 +1,25 @@
+﻿== Vector sintetico (debe coincidir con 't' del firmware) ==
+canonical: esp32-eva3-01|1796092839923|1|1850|62|87|13.8|0
+{"deviceId": "esp32-eva3-01", "ts": 1796092839923, "seq": 1, "rpm": 1850, "speed": 62, "temperature": 87, "voltage": 13.8, "fuel": 0, "vehicleStatus": "CONECTADO", "engineStatus": "NORMAL", "capabilities": {"rpm": true, "speed": true, "temperature": true, "voltage": true, "fuel": false}, "hmac": "8af4501f0d6f830dfcf3c3ce4f3fd9fc9431dc29e7ea654d7254bbc07adb64f5"}
+
+Contrato OK
+  deviceId    : esp32-eva3-01
+  ts          : 1796092839923
+  seq         : 1
+  rpm         : 1850
+  speed       : 62
+  temperature : 87
+  voltage     : 13.8
+  fuel        : 0
+  vehicle     : CONECTADO
+  engine      : NORMAL
+  capabilities: {"fuel": false, "rpm": true, "speed": true, "temperature": true, "voltage": true}
+  aviso       : el vehiculo no soporta combustible; la app debe mostrar N/D
+  compat OK  : mensaje sin capabilities sigue siendo valido
+
+== Pruebas negativas ==
+  negativo OK : rpm fuera de rango
+  negativo OK : HMAC inv
+  negativo OK : Dispositivo no autorizado
+
+SELFTEST OK

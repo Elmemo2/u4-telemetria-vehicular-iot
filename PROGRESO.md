@@ -859,3 +859,63 @@ tenía `capabilities`; por eso `mqtt: down` hasta que el ESP32 publique de nuevo
   plano dentro del proyecto).
 
 ---
+
+## Anexo M2: copia al entregable de la Unidad 4 (01-12-2026)
+
+La carpeta `codigo APK y extras` (entrega de la Unidad 3) queda **intacta** como
+referencia "antes". El trabajo de la Unidad 4 vive en `UNIDAD 4/Entregables`,
+con repositorio Git propio (rama `main`, sin remoto).
+
+### Qué se copió
+
+- `codigo/android` (sin `build/`, `.gradle/`, `.kotlin/`, `local.properties`).
+- `codigo/esp32` (sin `secrets.h`, `.pio/`, `certs/`).
+- `codigo/aws` + `lambda/api/dynamodb_repo.py` (paquete autocontenido).
+- `codigo/tools`: `validate_telemetry.py` + `models.py`.
+- `docs/AWS_PASO_A_PASO.md`, `docs/PRUEBAS.md` (base, se reescriben con u4).
+- `PROGRESO.md`.
+
+No se copió: `raspberry-api`, `deploy/`, scripts de la U3, `PLAN_EVA3.md`,
+material de video de la U3, `.git`, venvs, `.pio`, `build`, `.gradle`,
+`secrets.h`, `.env` ni certificados.
+
+### Rutas ajustadas
+
+- `deploy_api.py`: empaqueta `codigo/aws/lambda/api/dynamodb_repo.py`; el JWT se
+  lee de `JWT_SECRET_KEY` del entorno o de `codigo/.env`.
+- `test_api_lambda.py`: `sys.path` solo con `lambda/api`.
+- `validate_telemetry.py`: `CODIGO_DIR = parents[1]`, `models.py` local,
+  `secrets.h` en `codigo/esp32/src/`.
+- READMEs de `aws` y `esp32` actualizados a las rutas nuevas.
+
+### Secretos y certificados
+
+- `secrets.h` local generado en la copia con una **clave HMAC nueva** (64 hex),
+  sin imprimirla ni versionarla.
+- Certificados de relleno ECC P-256 con `CN=PLACEHOLDER-NO-USAR-*` y archivo
+  `PLACEHOLDER_CERTS_NO_USAR.txt`: solo permiten compilar. **No se grabó nada**
+  en el ESP32 durante M2 (`-t upload` no se ejecutó).
+- Datos saneados en documentación: `<ID_CUENTA>`, `<ENDPOINT_IOT>`,
+  `<WIFI_SSID>`. `config.h` e `iot-policy.json` conservan el endpoint y la cuenta
+  porque el código los necesita para funcionar.
+
+### Repositorio
+
+- `git init -b main`, commit `c8650a7` "copia inicial del entregable sin
+  secretos", 123 archivos, sin remoto.
+
+### Verificaciones
+
+| Prueba | Comando | Resultado |
+|---|---|---|
+| Firmware | `pio run -e stage3` | SUCCESS 42.91 s; RAM 18.7 % (61 124 B), flash 52.8 % (1 662 213 B) |
+| App Android | `gradlew :app:assembleDebug` | BUILD SUCCESSFUL 21 s, 37 tareas; APK debug 68.9 MB |
+| API (Lambda) | `python codigo\aws\test_api_lambda.py` | 18/18 comprobaciones OK |
+| Contrato JSON | `python codigo\tools\validate_telemetry.py --selftest` | SELFTEST OK (3 negativos OK) |
+
+Logs en `evidencias/esp32/20261201_pio_stage3.log`,
+`evidencias/android/20261201_gradle_assembleDebug.log`,
+`evidencias/aws/20261201_test_api_lambda.log`,
+`evidencias/esp32/20261201_validate_telemetry_selftest.log`.
+
+---
