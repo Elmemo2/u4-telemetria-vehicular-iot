@@ -1,4 +1,4 @@
-"""API de lectura de EVA3 sobre Lambda + API Gateway HTTP API (Etapa 4B).
+"""API de lectura de U4 sobre Lambda + API Gateway HTTP API (Etapa 4B).
 
 Sirve los mismos endpoints que consume la app Android:
 
@@ -6,12 +6,12 @@ Sirve los mismos endpoints que consume la app Android:
     GET /api/vehicle/status
     GET /api/vehicle/history?limit=50
 
-Los datos salen de DynamoDB (tabla `eva3_telemetry`), que llena la regla de
+Los datos salen de DynamoDB (tabla `u4_telemetry`), que llena la regla de
 AWS IoT. La conversion item -> JSON de la app se reutiliza desde
 `dynamodb_repo.py` (se empaqueta junto a este archivo) para no duplicar el
 contrato.
 
-Autenticacion: el mismo JWT HS256 que emite el backend Flask. Se valida la
+Autenticacion: JWT HS256 emitido por /api/login. Se valida la
 firma y la expiracion con la libreria estandar, sin dependencias extra.
 """
 
@@ -27,9 +27,9 @@ import boto3
 
 from dynamodb_repo import DynamoTelemetryRepo, to_api_history, to_api_status
 
-TABLE_NAME = os.environ.get("TABLE_NAME", "eva3_telemetry")
+TABLE_NAME = os.environ.get("TABLE_NAME", "u4_telemetry")
 REGION = os.environ.get("AWS_REGION", "us-east-1")
-DEVICE_ID = os.environ.get("DEVICE_ID", "esp32-eva3-01")
+DEVICE_ID = os.environ.get("DEVICE_ID", "esp32-u4-01")
 JWT_SECRET = os.environ.get("JWT_SECRET_KEY", "")
 # Si el ultimo dato es mas viejo que esto, el dispositivo se considera caido.
 FRESH_WINDOW_S = int(os.environ.get("FRESH_WINDOW_S", "120"))
@@ -136,7 +136,7 @@ def health() -> Dict[str, Any]:
 
     estado = "ok" if all(v == "ok" for v in resultado.values()) else "degraded"
     return {
-        "service": "EVA3 API",
+        "service": "U4 API",
         "version": API_VERSION,
         "status": estado,
         **resultado,

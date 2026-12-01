@@ -2,15 +2,15 @@
 
 Flujo:
 
-    ESP32 --MQTT/TLS--> AWS IoT Core --regla--> DynamoDB (eva3_telemetry)
+    ESP32 --MQTT/TLS--> AWS IoT Core --regla--> DynamoDB (u4_telemetry)
 
 La regla copia el JSON tal como lo publica el ESP32. El item resultante tiene
-exactamente las claves que espera raspberry-api/dynamodb_repo.py:
+exactamente las claves que espera codigo/aws/lambda/api/dynamodb_repo.py:
 `deviceId` (HASH), `ts` (RANGE) y los campos numericos del contrato.
 
 Uso:
-    raspberry-api\\venv\\Scripts\\python.exe aws\\setup_iot_rule.py
-    raspberry-api\\venv\\Scripts\\python.exe aws\\setup_iot_rule.py --role-arn <arn>
+    python codigo\\aws\\setup_iot_rule.py
+    python codigo\\aws\\setup_iot_rule.py --role-arn <arn>
 
 Credenciales: las de AWS Academy (AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY y
 AWS_SESSION_TOKEN) o el archivo ~/.aws/credentials.
@@ -26,21 +26,21 @@ try:
     from botocore.exceptions import BotoCoreError, ClientError, NoCredentialsError
 except ImportError:
     raise SystemExit(
-        "Falta boto3. Usa el Python de raspberry-api/venv o instala boto3."
+        "Falta boto3. Instala boto3 en el Python que ejecuta el script."
     )
 
 REGION = "us-east-1"
-TABLE_NAME = "eva3_telemetry"
-RULE_NAME = "eva3_telemetry_a_dynamodb"
-TOPIC_PATTERN = "eva3/telemetry/+"
-ROLE_NAME = "EVA3-IoT-DynamoDB-Role"
+TABLE_NAME = "u4_telemetry"
+RULE_NAME = "u4_telemetry_a_dynamodb"
+TOPIC_PATTERN = "u4/telemetry/+"
+ROLE_NAME = "U4-IoT-DynamoDB-Role"
 
 # SELECT explicito: solo se guarda lo que el contrato define, y asi un campo
 # nuevo en el JSON no entra a DynamoDB sin actualizar la regla a proposito.
 SQL = (
     "SELECT deviceId, ts, seq, rpm, speed, temperature, voltage, fuel, "
     "vehicleStatus, engineStatus, capabilities, hmac "
-    "FROM 'eva3/telemetry/+'"
+    "FROM 'u4/telemetry/+'"
 )
 
 TRUST_POLICY = {
@@ -115,7 +115,7 @@ def pick_role(iam, table_arn: str, forced_arn: Optional[str]) -> str:
 
     iam.put_role_policy(
         RoleName=ROLE_NAME,
-        PolicyName="EVA3-IoT-DynamoDB-PutItem",
+        PolicyName="U4-IoT-DynamoDB-PutItem",
         PolicyDocument=json.dumps(role_policy(table_arn)),
     )
     print("  politica del rol actualizada (dynamodb:PutItem)")
@@ -212,7 +212,7 @@ def main() -> int:
         print(f"Error de AWS: {error}")
         return 1
 
-    print("\nListo. Cada mensaje publicado en eva3/telemetry/<deviceId>")
+    print("\nListo. Cada mensaje publicado en u4/telemetry/<deviceId>")
     print(f"se guarda en la tabla {args.table}.")
     return 0
 

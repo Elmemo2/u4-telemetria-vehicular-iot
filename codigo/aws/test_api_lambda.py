@@ -25,8 +25,8 @@ LAMBDA_DIR = BASE_DIR / "lambda" / "api"
 
 SECRET = "secreto-de-prueba-no-real"
 os.environ["JWT_SECRET_KEY"] = SECRET
-os.environ["DEVICE_ID"] = "esp32-eva3-01"
-os.environ["TABLE_NAME"] = "eva3_telemetry"
+os.environ["DEVICE_ID"] = "esp32-u4-01"
+os.environ["TABLE_NAME"] = "u4_telemetry"
 
 sys.path.insert(0, str(LAMBDA_DIR))
 
@@ -36,7 +36,7 @@ import lambda_function as api  # noqa: E402
 class RepoFalso:
     def __init__(self):
         self.ultimo = {
-            "deviceId": "esp32-eva3-01",
+            "deviceId": "esp32-u4-01",
             "ts": int(time.time() * 1000),
             "seq": 900,
             "rpm": 850,

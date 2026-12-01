@@ -4,7 +4,7 @@
     {
       "Effect": "Allow",
       "Action": "iot:Connect",
-      "Resource": "arn:aws:iot:us-east-1:712643178940:client/eva3-pi-*"
+      "Resource": "arn:aws:iot:us-east-1:<ID_CUENTA>:client/<CLIENT_ID>"
     },
     {
       "Effect": "Allow",
@@ -12,12 +12,12 @@
         "iot:Publish",
         "iot:Receive"
       ],
-      "Resource": "arn:aws:iot:us-east-1:712643178940:topic/eva3/*"
+      "Resource": "arn:aws:iot:us-east-1:<ID_CUENTA>:topic/u4/*"
     },
     {
       "Effect": "Allow",
       "Action": "iot:Subscribe",
-      "Resource": "arn:aws:iot:us-east-1:712643178940:topicfilter/eva3/*"
+      "Resource": "arn:aws:iot:us-east-1:<ID_CUENTA>:topicfilter/u4/*"
     }
   ]
 }

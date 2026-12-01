@@ -2,18 +2,18 @@
 """Crea el thing y el certificado X.509 del ESP32 en AWS IoT Core.
 
 Genera una politica de minimo privilegio para el dispositivo, crea el thing
-`esp32-eva3-01`, emite un certificado y guarda los PEM en esp32/certs/.
+`esp32-u4-01`, emite un certificado y guarda los PEM en esp32/certs/.
 La clave privada solo se puede descargar una vez: este script la escribe
 directamente en disco.
 
 Requisitos:
     - Credenciales temporales de AWS Academy en el entorno:
       AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_SESSION_TOKEN
-    - boto3 (viene en raspberry-api/venv)
+    - boto3 y cryptography instalados en el Python que ejecuta el script
 
-Uso:
-    raspberry-api\\venv\\Scripts\\python.exe aws\\setup_esp32_thing.py
-    raspberry-api\\venv\\Scripts\\python.exe aws\\setup_esp32_thing.py --ecc --force
+Uso (desde la raiz del entregable):
+    python codigo\\aws\\setup_esp32_thing.py
+    python codigo\\aws\\setup_esp32_thing.py --ecc --force
 
 --ecc genera una clave ECC P-256 en lugar de RSA 2048. Es la opcion recomendada
 para el ESP32: con Bluetooth Classic activo quedan ~55 KB de heap y el handshake
@@ -33,7 +33,7 @@ try:
     from botocore.exceptions import BotoCoreError, ClientError, NoCredentialsError
 except ImportError:
     raise SystemExit(
-        "Falta boto3. Usa el Python de raspberry-api/venv o instala boto3."
+        "Falta boto3. Instala boto3 en el Python que ejecuta el script."
     )
 
 try:
@@ -47,38 +47,25 @@ except ImportError:
     HAS_CRYPTOGRAPHY = False
 
 REGION = "us-east-1"
-THING_NAME = "esp32-eva3-01"
-POLICY_NAME = "EVA3-ESP32-Policy"
+THING_NAME = "esp32-u4-01"
+POLICY_NAME = "U4-ESP32-Policy"
 
-EXTRAS_DIR = Path(__file__).resolve().parents[1]
-CERTS_DIR = EXTRAS_DIR / "esp32" / "certs"
+CODIGO_DIR = Path(__file__).resolve().parents[1]
+CERTS_DIR = CODIGO_DIR / "esp32" / "certs"
 CERT_FILE = CERTS_DIR / "device.crt.pem"
 KEY_FILE = CERTS_DIR / "device.key.pem"
 PUB_FILE = CERTS_DIR / "device.public.key"
+POLICY_TEMPLATE = Path(__file__).with_name("iot-policy.json")
 
 
 def build_policy(account: str) -> dict:
-    base = f"arn:aws:iot:{REGION}:{account}"
-    return {
-        "Version": "2012-10-17",
-        "Statement": [
-            {
-                "Effect": "Allow",
-                "Action": "iot:Connect",
-                "Resource": f"{base}:client/{THING_NAME}",
-            },
-            {
-                "Effect": "Allow",
-                "Action": ["iot:Publish", "iot:Receive"],
-                "Resource": f"{base}:topic/eva3/*",
-            },
-            {
-                "Effect": "Allow",
-                "Action": "iot:Subscribe",
-                "Resource": f"{base}:topicfilter/eva3/*",
-            },
-        ],
-    }
+    """Carga la plantilla y sustituye cuenta y clientId en tiempo de ejecucion."""
+    texto = POLICY_TEMPLATE.read_text(encoding="utf-8")
+    texto = texto.replace("<ID_CUENTA>", account).replace("<CLIENT_ID>", THING_NAME)
+    for marcador in ("<ID_CUENTA>", "<CLIENT_ID>"):
+        if marcador in texto:
+            raise SystemExit(f"La plantilla {POLICY_TEMPLATE.name} conserva {marcador}")
+    return json.loads(texto)
 
 
 def ensure_policy(iot, account: str) -> None:
@@ -135,10 +122,12 @@ def main() -> int:
         raise SystemExit("--ecc necesita el paquete 'cryptography' en este Python.")
 
     if CERT_FILE.exists() and KEY_FILE.exists() and not args.force:
-        if "PENDIENTE" not in CERT_FILE.read_text(encoding="utf-8", errors="replace"):
+        actual = CERT_FILE.read_text(encoding="utf-8", errors="replace")
+        if "PENDIENTE" not in actual and "PLACEHOLDER-NO-USAR" not in actual:
             print(f"Ya existen {CERT_FILE.name} y {KEY_FILE.name}.")
             print("Usa --force solo si quieres revocar el uso del certificado actual.")
             return 0
+        print("Certificado de relleno detectado: se reemplaza por uno real.")
 
     session = boto3.session.Session(region_name=REGION)
     try:

@@ -1,4 +1,4 @@
-"""Repositorio DynamoDB de telemetría de EVA3."""
+"""Repositorio DynamoDB de telemetría de U4."""
 from datetime import datetime, timezone
 from decimal import Decimal
 from typing import Any, Dict, List, Optional

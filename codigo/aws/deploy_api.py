@@ -1,15 +1,15 @@
-"""Despliega la API de lectura de EVA3 en Lambda + API Gateway (Etapa 4B).
+"""Despliega la API de lectura de U4 en Lambda + API Gateway (Etapa 4B).
 
 Crea o actualiza:
 
-- Funcion Lambda `eva3-api` (Python) con el codigo de aws/lambda/api/.
+- Funcion Lambda `u4-api` (Python) con el codigo de aws/lambda/api/.
 - Rol de ejecucion (LabRole si confia en lambda.amazonaws.com; si no, uno propio).
 - API Gateway HTTP API con las rutas /api/health, /api/vehicle/status y
   /api/vehicle/history.
 
 Uso (desde la raiz del entregable):
     python codigo\\aws\\deploy_api.py
-    python codigo\\aws\\deploy_api.py --device-id esp32-eva3-01
+    python codigo\\aws\\deploy_api.py --device-id esp32-u4-01
 
 El secreto JWT se toma de la variable de entorno JWT_SECRET_KEY o, si no esta,
 de codigo/.env; se guarda como variable de entorno de la funcion. No se imprime.
@@ -33,22 +33,22 @@ try:
     from botocore.exceptions import BotoCoreError, ClientError, NoCredentialsError
 except ImportError:
     raise SystemExit(
-        "Falta boto3. Usa el Python de raspberry-api/venv o instala boto3."
+        "Falta boto3. Instala boto3 en el Python que ejecuta el script."
     )
 
 BASE_DIR = Path(__file__).resolve().parent
 PROJECT_DIR = BASE_DIR.parent
 LAMBDA_DIR = BASE_DIR / "lambda" / "api"
 # El repositorio DynamoDB vive junto al Lambda: el paquete es autocontenido y
-# no depende del codigo legado de la Raspberry.
+# no depende del codigo legado.
 REPO_DIR = LAMBDA_DIR
 
 REGION = "us-east-1"
-FUNCTION_NAME = "eva3-api"
-API_NAME = "eva3-api"
-ROLE_NAME = "EVA3-Api-Lambda-Role"
-TABLE_NAME = "eva3_telemetry"
-DEVICE_ID = "esp32-eva3-01"
+FUNCTION_NAME = "u4-api"
+API_NAME = "u4-api"
+ROLE_NAME = "U4-Api-Lambda-Role"
+TABLE_NAME = "u4_telemetry"
+DEVICE_ID = "esp32-u4-01"
 RUNTIMES = ["python3.12", "python3.11", "python3.10"]
 FRESH_WINDOW_S = "120"
 
@@ -139,7 +139,7 @@ def asegurar_rol(iam, table_arn: str, account: str) -> str:
         rol = iam.create_role(
             RoleName=ROLE_NAME,
             AssumeRolePolicyDocument=json.dumps(TRUST_POLICY),
-            Description="Ejecuta la API de lectura de EVA3",
+            Description="Ejecuta la API de lectura de U4",
         )["Role"]
         print(f"  rol creado: {ROLE_NAME}")
         # El rol nuevo tarda unos segundos en ser utilizable por Lambda.
@@ -147,7 +147,7 @@ def asegurar_rol(iam, table_arn: str, account: str) -> str:
 
     iam.put_role_policy(
         RoleName=ROLE_NAME,
-        PolicyName="EVA3-Api-Permisos",
+        PolicyName="U4-Api-Permisos",
         PolicyDocument=json.dumps(
             {
                 "Version": "2012-10-17",
@@ -308,7 +308,7 @@ def main() -> int:
 
     jwt_secret = leer_jwt_secret()
     if not jwt_secret:
-        print("Aviso: no se encontro JWT_SECRET_KEY en raspberry-api/.env.")
+        print("Aviso: no se encontro JWT_SECRET_KEY en codigo/.env.")
         print("La API respondera 401 hasta configurarla.")
 
     lam = boto3.client("lambda", region_name=REGION)

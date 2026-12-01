@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Crea la tabla DynamoDB de telemetría de EVA3.
+# Crea la tabla DynamoDB de telemetría de U4.
 # Requiere credenciales de AWS Academy en el entorno (AWS_ACCESS_KEY_ID,
 # AWS_SECRET_ACCESS_KEY, AWS_SESSION_TOKEN) y AWS CLI v2.
 set -euo pipefail
 
 REGION="${AWS_REGION:-us-east-1}"
-TABLE="${EVA3_TABLE:-eva3_telemetry}"
+TABLE="${U4_TABLE:-u4_telemetry}"
 
 echo "Región: ${REGION}"
 echo "Tabla:  ${TABLE}"
