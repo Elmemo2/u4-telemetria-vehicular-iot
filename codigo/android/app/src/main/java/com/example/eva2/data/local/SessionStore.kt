@@ -23,7 +23,7 @@ class SessionStore(context: Context) {
     }
 
     companion object {
-        const val DEFAULT_BASE_URL = "http://192.168.0.40:5000/"
+        const val DEFAULT_BASE_URL = "https://rkamr9kuq5.execute-api.us-east-1.amazonaws.com/"
         private const val KEY_BASE_URL = "base_url"
         private const val KEY_TOKEN = "jwt_token"
 

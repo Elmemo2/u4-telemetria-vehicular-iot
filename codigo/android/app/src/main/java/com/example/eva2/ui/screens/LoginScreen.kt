@@ -118,7 +118,7 @@ fun LoginScreen(
 
                 Spacer(modifier = Modifier.height(20.dp))
 
-                // Estado de la API Raspberry Pi (Prueba visual /api/health)
+                // Estado de la API U4 (prueba visual /api/health)
                 ApiHealthStatusCard(
                     healthViewModel = healthViewModel,
                     modifier = Modifier.padding(bottom = 12.dp)

@@ -7,10 +7,9 @@ repositorio.
 - **Repositorio:** `UNIDAD 4/Entregables`, rama `main`, sin remoto.
 - **Alcance:** firmware ESP32 + AWS + API + app Android + documentación.
 - **Estado:** M1, M2 y M3 cerrados; M4a (recursos AWS nuevos), M4b (publicación
-  real del ESP32), M4c (Lambda y API) y M4d (prueba en emulador) cerrados;
-  4C-1 (tabla `u4_users`, registro/login y throttling) cerrado en la API y en
-  pruebas locales/nube. Falta la prueba de registro/login desde la app y luego
-  alertas y pruebas con el vehículo.
+  real del ESP32), M4c (Lambda y API), M4d (prueba en emulador) y 4C-1/4C-2
+  (usuarios, registro/login, URL base y prueba desde la app) cerrados. Pendiente:
+  alertas sonora/visual y pruebas con el vehículo.
 
 ## 1. Decisiones
 
@@ -463,17 +462,41 @@ Evidencias: `evidencias/aws/20261201_4c1_crear_tabla_usuarios.log`,
 `..._4c1_deploy_api.log`, `..._4c1_test_api_lambda.log` y
 `..._4c1_pruebas_api.log`.
 
-## 10. Pendiente después de 4C-1
+## 10. 4C-2 — URL base y prueba desde la app (01-12-2026)
 
-1. Probar registro/login desde la app Android con la URL de API Gateway
-   (en curso).
-2. Alertas sonora y visual y prueba con el vehículo.
-3. Exportar una copia local de la tabla de la Unidad 3 antes de eliminarla. La
+| Ítem | Valor |
+|---|---|
+| URL por defecto | `https://rkamr9kuq5.execute-api.us-east-1.amazonaws.com/` |
+| Cambio | `SessionStore.DEFAULT_BASE_URL`, ejemplo de ajustes y mensajes de salud |
+| Build | `assembleDebug` → `BUILD SUCCESSFUL` |
+| Instalación | `adb install -r` → `Success` |
+| Registro desde la app | usuario `201234565` creado en `u4_users` (PBKDF2, sin password en claro) |
+| Login desde la app | 200; JWT guardado en `u4_session` y pantalla de monitoreo abierta |
+| Monitoreo sin datos | `SIN_CONEXIÓN`, `source=none` |
+| Monitoreo con dato sintético | `EN VIVO`, `source=dynamodb`, 1850 RPM, 62 km/h, 87 °C, 13.8 V |
+| PID no soportado | combustible `N/D` |
+| Limpieza | `u4_telemetry` y `u4_users` en 0 items |
+
+El AVD `Medium_Phone` es una imagen `user` sin root y su resolución DNS no
+funcionó. Para la prueba se usó un proxy CONNECT local en el host
+(`10.0.2.2:8888`): la app resolvió el nombre a través del host y el túnel
+mantuvo TLS de extremo a extremo. No se modificó la app ni se instaló una CA;
+el proxy se retiró al terminar y la configuración de red del emulador quedó sin
+proxy.
+
+Evidencias: `evidencias/android/20261201_4c2_*.png`, `..._4c2_gradle_assembleDebug.log`,
+`..._4c2_install_apk.log`, `..._4c2_proxy.log`, `..._4c2_logcat.txt` y
+`evidencias/aws/20261201_4c2_*.log`.
+
+## 11. Pendiente después de 4C-2
+
+1. Alertas sonora y visual y prueba con el vehículo.
+2. Exportar una copia local de la tabla de la Unidad 3 antes de eliminarla. La
    eliminación de recursos antiguos se hace solo con autorización y después de
    validar U4.
-4. Completar informe, video y documentación final.
+3. Completar informe, video y documentación final.
 
-## 11. Evidencias
+## 12. Evidencias
 
 ```
 evidencias/
@@ -488,7 +511,16 @@ evidencias/
 │  ├─ 20261201_4c2_gradle_assembleDebug.log
 │  ├─ 20261201_4c2_install_apk.log
 │  ├─ 20261201_4c2_emulator.log
-│  └─ 20261201_4c2_emulator_err.log
+│  ├─ 20261201_4c2_emulator_err.log
+│  ├─ 20261201_4c2_proxy.log
+│  ├─ 20261201_4c2_login_con_api.png
+│  ├─ 20261201_4c2_register_filled.png
+│  ├─ 20261201_4c2_after_register.png
+│  ├─ 20261201_4c2_login_filled.png
+│  ├─ 20261201_4c2_after_login.png
+│  ├─ 20261201_4c2_monitoring.png
+│  ├─ 20261201_4c2_monitoring_datos.png
+│  └─ 20261201_4c2_logcat.txt
 ├─ aws/
 │  ├─ 20261201_test_api_lambda_u4.log
 │  ├─ 20261201_policy_template_u4.log
@@ -506,7 +538,10 @@ evidencias/
 │  ├─ 20261201_4c1_crear_tabla_usuarios.log
 │  ├─ 20261201_4c1_deploy_api.log
 │  ├─ 20261201_4c1_test_api_lambda.log
-│  └─ 20261201_4c1_pruebas_api.log
+│  ├─ 20261201_4c1_pruebas_api.log
+│  ├─ 20261201_4c2_usuario_app.log
+│  ├─ 20261201_4c2_publicacion_demo.log
+│  └─ 20261201_4c2_limpieza.log
 └─ esp32/
    ├─ 20261201_pio_stage3_u4.log
    ├─ 20261201_m4b_pio_stage3.log
@@ -515,7 +550,7 @@ evidencias/
    └─ 20261201_validate_telemetry_selftest_u4.log
 ```
 
-## 12. Commits
+## 13. Commits
 
 M3:
 

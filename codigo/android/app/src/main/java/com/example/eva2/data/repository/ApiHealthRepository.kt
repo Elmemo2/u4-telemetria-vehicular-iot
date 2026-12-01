@@ -19,23 +19,23 @@ class ApiHealthRepository(
             Result.success(response)
         } catch (e: UnknownHostException) {
             Result.failure(
-                Exception("No se pudo encontrar la Raspberry Pi en la red (${ApiConfig.baseUrl}). Revisa si estás conectado al WiFi correcto.")
+                Exception("No se pudo resolver la dirección de la API de U4 (${ApiConfig.baseUrl}). Revisa tu conexión a Internet.")
             )
         } catch (e: ConnectException) {
             Result.failure(
-                Exception("No se pudo conectar con la Raspberry Pi (${ApiConfig.baseUrl}). Verifica que el servidor Flask esté iniciado.")
+                Exception("No se pudo conectar con la API de U4 (${ApiConfig.baseUrl}). Verifica que esté desplegada.")
             )
         } catch (e: SocketTimeoutException) {
             Result.failure(
-                Exception("Tiempo de espera agotado al intentar conectar con la Raspberry Pi.")
+                Exception("Tiempo de espera agotado al intentar conectar con la API de U4.")
             )
         } catch (e: HttpException) {
             Result.failure(
-                Exception("El servidor respondió con error HTTP ${e.code()}.")
+                Exception("La API de U4 respondió con error HTTP ${e.code()}.")
             )
         } catch (e: IOException) {
             Result.failure(
-                Exception("Error de red. Asegúrate de estar conectado a la red WiFi local.")
+                Exception("Error de red. Revisa tu conexión a Internet.")
             )
         } catch (e: Exception) {
             Result.failure(

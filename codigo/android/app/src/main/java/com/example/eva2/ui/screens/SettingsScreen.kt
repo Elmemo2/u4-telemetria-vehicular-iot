@@ -85,12 +85,12 @@ fun SettingsScreen(onNavigateBack: () -> Unit) {
             horizontalAlignment = Alignment.Start
         ) {
             Text(
-                "URL de la API Flask",
+                "URL de la API",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
             Text(
-                "Ejemplo: http://192.168.0.40:5000/",
+                "Ejemplo: https://rkamr9kuq5.execute-api.us-east-1.amazonaws.com/",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
             )

@@ -1,0 +1,8 @@
+﻿usuario encontrado en u4_users
+rut: 201234565
+nombre: Prueba App U4
+campos: ['created_at', 'iterations', 'nombre', 'password_hash', 'rut', 'salt']
+iterations: 600000
+password en claro: False
+salt hex len: 32
+hash hex len: 64
