@@ -1,0 +1,39 @@
+package com.example.eva2.data.local
+
+import android.content.Context
+
+class SessionStore(context: Context) {
+    private val prefs = context.applicationContext
+        .getSharedPreferences("eva3_session", Context.MODE_PRIVATE)
+
+    var baseUrl: String
+        get() = prefs.getString(KEY_BASE_URL, DEFAULT_BASE_URL) ?: DEFAULT_BASE_URL
+        set(value) {
+            prefs.edit().putString(KEY_BASE_URL, normalize(value)).apply()
+        }
+
+    var token: String?
+        get() = prefs.getString(KEY_TOKEN, null)
+        set(value) {
+            prefs.edit().putString(KEY_TOKEN, value).apply()
+        }
+
+    fun clearToken() {
+        prefs.edit().remove(KEY_TOKEN).apply()
+    }
+
+    companion object {
+        const val DEFAULT_BASE_URL = "http://192.168.0.40:5000/"
+        private const val KEY_BASE_URL = "base_url"
+        private const val KEY_TOKEN = "jwt_token"
+
+        fun normalize(url: String): String {
+            val trimmed = url.trim()
+            return when {
+                trimmed.isEmpty() -> DEFAULT_BASE_URL
+                trimmed.endsWith("/") -> trimmed
+                else -> "$trimmed/"
+            }
+        }
+    }
+}

@@ -1,0 +1,40 @@
+# Secretos
+.env
+.env.*
+!.env.example
+secrets.h
+local.properties
+
+# Certificados y claves
+*.pem
+*.key
+*.crt
+codigo/esp32/certs/*
+!codigo/esp32/certs/README.md
+
+# Documentos de referencia del profesor (no se publican)
+informe/referencia/
+
+# Python
+venv/
+.venv/
+.venv-*/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Android / Gradle
+.gradle/
+build/
+.idea/
+.kotlin/
+*.apk
+*.aab
+*.iml
+
+# PlatformIO / ESP32
+.pio/
+
+# Sistema
+.DS_Store
+Thumbs.db
