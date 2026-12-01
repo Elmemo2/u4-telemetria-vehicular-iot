@@ -1,0 +1,7 @@
+﻿root-ca.pem bytes: 1188
+subject: CN=Amazon Root CA 1,O=Amazon,C=US
+issuer: CN=Amazon Root CA 1,O=Amazon,C=US
+valido hasta: 2038-01-17 00:00:00+00:00
+device subject: CN=esp32-u4-01
+device issuer: OU=Amazon Web Services O=Amazon.com Inc. L=Seattle ST=Washington C=US
+device valido hasta: 2049-12-31 23:59:59+00:00

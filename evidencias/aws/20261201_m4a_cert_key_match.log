@@ -1,0 +1,7 @@
+﻿device CN: esp32-u4-01
+device public key type: ECPublicKey
+device curve: secp256r1
+private key type: ECPrivateKey
+private curve: secp256r1
+public numbers match: True
+root subject: CN=Amazon Root CA 1,O=Amazon,C=US

@@ -31,13 +31,18 @@ Luego se copian aquí como `root-ca.pem`, `device.crt.pem` y `device.key.pem`.
 La CA raíz se descarga una vez desde
 `https://www.amazontrust.com/repository/AmazonRootCA1.pem`.
 
-## Placeholders (solo para compilar)
+## Certificado instalado
 
-Si existen `root-ca.pem`, `device.crt.pem` y `device.key.pem` con
-`CN=PLACEHOLDER-NO-USAR-*` y un archivo `PLACEHOLDER_CERTS_NO_USAR.txt`, son
-certificados de relleno: **el firmware compila pero no conecta a AWS**. Nunca
-deben grabarse en un dispositivo que deba publicar; se reemplazan por los
-reales antes de la prueba con el vehículo.
+En la copia local ya están los certificados reales de U4:
+
+| Archivo | Contenido |
+|---|---|
+| `root-ca.pem` | Amazon Root CA 1 (`CN=Amazon Root CA 1`) |
+| `device.crt.pem` | certificado ECC P-256 del thing `esp32-u4-01` |
+| `device.key.pem` | clave privada del certificado (ignorada por Git) |
+
+El certificado se emitió con `setup_esp32_thing.py --ecc --force` y quedó
+adjunto al thing `esp32-u4-01` y a la política `U4-ESP32-Policy`.
 
 ## Reglas
 

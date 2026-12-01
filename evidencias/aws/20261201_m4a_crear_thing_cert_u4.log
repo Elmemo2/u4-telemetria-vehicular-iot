@@ -1,0 +1,14 @@
+﻿Cuenta 712643178940, region us-east-1
+  politica creada: U4-ESP32-Policy
+  thing creado: esp32-u4-01
+  emitiendo certificado...
+  tipo: ECC P-256
+
+Listo.
+  certificado : C:\Users\ATLAS OS\Desktop\inacap\Cuarto semestre\Aplicaciones para IOT\UNIDAD 4\Entregables\codigo\esp32\certs\device.crt.pem
+  clave       : C:\Users\ATLAS OS\Desktop\inacap\Cuarto semestre\Aplicaciones para IOT\UNIDAD 4\Entregables\codigo\esp32\certs\device.key.pem
+  ARN         : arn:aws:iot:us-east-1:712643178940:cert/0018054d0a4a403a329953c3939b55bcd82a4761e001cec124f0bd5754cd690a
+
+Siguiente paso:
+  pio run -e stage3 -t upload --upload-port COM8
+Los archivos estan ignorados por Git; no los compartas.

@@ -1,0 +1,19 @@
+﻿CUENTA 712643178940
+ARN arn:aws:sts::712643178940:assumed-role/voclabs/user5509486=guillermo.correa02@inacapmail.cl
+TABLA u4_telemetry ACTIVE
+CLAVES [('deviceId', 'HASH'), ('ts', 'RANGE')]
+TABLE_ARN arn:aws:dynamodb:us-east-1:712643178940:table/u4_telemetry
+THING esp32-u4-01 arn= arn:aws:iot:us-east-1:712643178940:thing/esp32-u4-01
+THING_PRINCIPALS ['arn:aws:iot:us-east-1:712643178940:cert/0018054d0a4a403a329953c3939b55bcd82a4761e001cec124f0bd5754cd690a']
+POLICY U4-ESP32-Policy version= 1
+  POLICY_STATEMENT iot:Connect -> arn:aws:iot:us-east-1:712643178940:client/esp32-u4-01
+  POLICY_STATEMENT ['iot:Publish', 'iot:Receive'] -> arn:aws:iot:us-east-1:712643178940:topic/u4/*
+  POLICY_STATEMENT iot:Subscribe -> arn:aws:iot:us-east-1:712643178940:topicfilter/u4/*
+CERT arn:aws:iot:us-east-1:712643178940:cert/0018054d0a4a403a329953c3939b55bcd82a4761e001cec124f0bd5754cd690a
+CERT_STATUS ACTIVE
+CERT_ATTACHED_POLICIES ['U4-ESP32-Policy']
+CERT_ATTACHED_THINGS ['esp32-u4-01']
+RULE u4_telemetry_a_dynamodb disabled= False
+RULE_ARN arn:aws:iot:us-east-1:712643178940:rule/u4_telemetry_a_dynamodb
+RULE_SQL SELECT deviceId, ts, seq, rpm, speed, temperature, voltage, fuel, vehicleStatus, engineStatus, capabilities, hmac FROM 'u4/telemetry/+'
+RULE_ACTIONS [{"dynamoDBv2": {"roleArn": "arn:aws:iam::712643178940:role/LabRole", "putItem": {"tableName": "u4_telemetry"}}}]

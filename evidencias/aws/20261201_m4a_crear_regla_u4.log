@@ -1,0 +1,11 @@
+﻿Tabla u4_telemetry: [('deviceId', 'HASH'), ('ts', 'RANGE')]
+Rol de la regla:
+  rol: LabRole (ya confia en iot.amazonaws.com)
+  ARN: arn:aws:iam::712643178940:role/LabRole
+Regla creada: u4_telemetry_a_dynamodb
+  SQL: SELECT deviceId, ts, seq, rpm, speed, temperature, voltage, fuel, vehicleStatus, engineStatus, capabilities, hmac FROM 'u4/telemetry/+'
+  Topico: u4/telemetry/+
+  Destino: DynamoDB u4_telemetry
+
+Listo. Cada mensaje publicado en u4/telemetry/<deviceId>
+se guarda en la tabla u4_telemetry.

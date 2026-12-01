@@ -6,7 +6,7 @@ repositorio.
 
 - **Repositorio:** `UNIDAD 4/Entregables`, rama `main`, sin remoto.
 - **Alcance:** firmware ESP32 + AWS + API + app Android + documentación.
-- **Estado:** M1, M2 y M3 cerrados; M4 (recursos AWS nuevos y pruebas reales)
+- **Estado:** M1, M2 y M3 cerrados; M4a (recursos AWS nuevos) cerrado; M4b
   pendiente.
 
 ## 1. Decisiones
@@ -187,37 +187,109 @@ La búsqueda del nombre anterior (sin distinguir mayúsculas) en archivos de
 texto del repositorio queda **sin ocurrencias**. Las referencias históricas a la
 entrega anterior se expresan como "Unidad 3".
 
-## 5. Pendiente para M4
+## 5. M4a — Recursos AWS nuevos (01-12-2026)
 
-1. Crear los recursos AWS nuevos: tabla `u4_telemetry`, thing
-   `esp32-u4-01`, política `U4-ESP32-Policy`, certificado, regla
-   `u4_telemetry_a_dynamodb`, Lambda/API `u4-api`.
-2. Reemplazar los certificados de relleno por los reales y verificar
-   `ESP32 -> IoT Core -> regla -> u4_telemetry` con un mensaje sintético.
-3. 4C-1: tabla `u4_users`, rutas `/api/login` y `/api/register`, hash
-   compatible, JWT en variable de entorno y throttle en API Gateway.
-4. Cambiar la URL base de la app y probar registro, login, status e historial.
-5. Alertas sonora y visual en `AlertManager` y pantalla de monitoreo.
-6. Pruebas con el vehículo real y evidencia con nombres U4.
-7. Exportar una copia local de la tabla de la Unidad 3 antes de eliminarla. La
+Se crearon los recursos U4 sin tocar ningún recurso de la Unidad 3.
+
+| Recurso | Estado | Identificador |
+|---|---|---|
+| Tabla DynamoDB | ACTIVE | `u4_telemetry` · `arn:aws:dynamodb:us-east-1:712643178940:table/u4_telemetry` |
+| Claves de la tabla | OK | `deviceId` (String, HASH), `ts` (Number, RANGE) |
+| Thing | creado | `esp32-u4-01` · `arn:aws:iot:us-east-1:712643178940:thing/esp32-u4-01` |
+| Política | creada | `U4-ESP32-Policy` |
+| Certificado | ACTIVE | `arn:aws:iot:us-east-1:712643178940:cert/0018054d0a4a403a329953c3939b55bcd82a4761e001cec124f0bd5754cd690a` |
+| Regla | habilitada | `u4_telemetry_a_dynamodb` · `arn:aws:iot:us-east-1:712643178940:rule/u4_telemetry_a_dynamodb` |
+| Rol de la regla | LabRole | `arn:aws:iam::712643178940:role/LabRole` |
+
+### 5.1 Política
+
+`U4-ESP32-Policy` quedó con mínimo privilegio:
+
+- `iot:Connect` -> `client/esp32-u4-01`.
+- `iot:Publish` / `iot:Receive` -> `topic/u4/*`.
+- `iot:Subscribe` -> `topicfilter/u4/*`.
+
+El certificado está **ACTIVE**, adjunto al thing `esp32-u4-01` y a la política
+`U4-ESP32-Policy`.
+
+### 5.2 Regla
+
+```sql
+SELECT deviceId, ts, seq, rpm, speed, temperature, voltage, fuel,
+       vehicleStatus, engineStatus, capabilities, hmac
+FROM 'u4/telemetry/+'
+```
+
+`ruleDisabled = false`; acción `dynamodbv2.putItem` sobre `u4_telemetry` con
+`LabRole`.
+
+### 5.3 Certificados locales
+
+Se reemplazaron los certificados de relleno:
+
+- `root-ca.pem`: Amazon Root CA 1 real (`CN=Amazon Root CA 1`).
+- `device.crt.pem`: certificado ECC P-256 del thing `esp32-u4-01`
+  (`CN=esp32-u4-01`, curva `secp256r1`).
+- `device.key.pem`: clave privada ECC P-256; coincide con la clave pública del
+  certificado.
+- Se eliminó `PLACEHOLDER_CERTS_NO_USAR.txt`.
+- `certs/` sigue ignorado por Git; no se versionó ninguna clave.
+
+### 5.4 Verificación
+
+| Prueba | Resultado |
+|---|---|
+| Tabla | ACTIVE, claves correctas |
+| Thing | existe y tiene el certificado adjunto |
+| Certificado | ACTIVE, adjunto al Thing y a `U4-ESP32-Policy` |
+| Política | clientId y topics U4 correctos |
+| Regla | habilitada, SQL U4, destino `u4_telemetry`, rol `LabRole` |
+| Clave/certificado | ECC P-256, `public numbers match: True` |
+
+Evidencias: `evidencias/aws/20261201_m4a_crear_tabla_u4.log`,
+`20261201_m4a_crear_thing_cert_u4.log`, `20261201_m4a_crear_regla_u4.log`,
+`20261201_m4a_verificacion.log`, `20261201_m4a_certs_verificacion.log` y
+`20261201_m4a_cert_key_match.log`.
+
+## 6. Pendiente para M4b
+
+1. Publicar un JSON sintético por AWS CLI `iot-data` en
+   `u4/telemetry/esp32-u4-01` y confirmar el item en `u4_telemetry`.
+2. Borrar solo el item de prueba.
+3. Recompilar `stage3`, entregar el comando de upload y esperar el reporte del
+   monitor serie.
+4. Después de M4b: desplegar `u4-api` (M4c), 4C-1, alertas y prueba con el
+   vehículo.
+5. Exportar una copia local de la tabla de la Unidad 3 antes de eliminarla. La
    eliminación de recursos antiguos se hace solo con autorización y después de
    validar U4.
 
-## 6. Evidencias
+## 7. Evidencias
 
 ```
 evidencias/
 ├─ android/20261201_gradle_assembleDebug_u4.log
-├─ aws/20261201_test_api_lambda_u4.log
-├─ aws/20261201_policy_template_u4.log
+├─ aws/
+│  ├─ 20261201_test_api_lambda_u4.log
+│  ├─ 20261201_policy_template_u4.log
+│  ├─ 20261201_m4a_crear_tabla_u4.log
+│  ├─ 20261201_m4a_crear_thing_cert_u4.log
+│  ├─ 20261201_m4a_crear_regla_u4.log
+│  ├─ 20261201_m4a_verificacion.log
+│  ├─ 20261201_m4a_certs_verificacion.log
+│  └─ 20261201_m4a_cert_key_match.log
 └─ esp32/
    ├─ 20261201_pio_stage3_u4.log
    └─ 20261201_validate_telemetry_selftest_u4.log
 ```
 
-## 7. Commits M3
+## 8. Commits
+
+M3:
 
 - `d8da9c8` firmware y validador.
 - `ddcab8a` infraestructura AWS y Lambda.
 - `c11cab3` app Android.
-- El commit de documentación incluye este archivo.
+- `572667b` documentación y evidencia.
+
+M4a: pendiente de commit con este registro y las evidencias.

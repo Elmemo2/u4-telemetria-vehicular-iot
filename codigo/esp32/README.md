@@ -56,9 +56,10 @@ El firmware incrusta los PEM con `board_build.embed_txtfiles`:
 | `certs/device.crt.pem` | certificado del thing `esp32-u4-01` |
 | `certs/device.key.pem` | clave privada ECC P-256 |
 
-Se generan con `python codigo\aws\setup_esp32_thing.py --ecc`. Los archivos
-`PLACEHOLDER_CERTS_NO_USAR.txt` y los certificados con `CN=PLACEHOLDER-NO-USAR-*`
-solo sirven para compilar: no conectan a AWS y no deben grabarse en el ESP32.
+Se generan con `python codigo\aws\setup_esp32_thing.py --ecc`. En la copia local
+ya están los certificados reales de U4: el dispositivo tiene `CN=esp32-u4-01` y
+clave ECC P-256, y la CA es la Amazon Root CA 1. `certs/` está ignorado por Git;
+las claves privadas no se versionan ni se comparten.
 
 ## Contrato del JSON
 
