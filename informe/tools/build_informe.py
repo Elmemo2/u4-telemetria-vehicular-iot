@@ -254,7 +254,7 @@ def add_static_toc(doc, entries, pages):
         set_run_font(run, size=11)
         tab_run = paragraph.add_run()
         tab_run.add_tab()
-        page_run = paragraph.add_run(str(pages.get(title, "0")))
+        page_run = paragraph.add_run(" " + str(pages.get(title, "0")))
         set_run_font(page_run, size=11)
 
 
