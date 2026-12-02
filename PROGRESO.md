@@ -411,9 +411,13 @@ justificado, interlineado sencillo, títulos 14 y subtítulos 12 en negrita.
 
 **Repositorio:** el código se publicó en
 https://github.com/Elmemo2/u4-telemetria-vehicular-iot. El informe lo cita en la
-sección V.6.
+sección V.2 (Diseño de la aplicación), como pide la plantilla.
 
 ### 11.2 Video (máximo 10 minutos)
+
+La plantilla oficial ubica el enlace en la sección VI.5 (Pruebas y validación) y
+fija un máximo de 10 minutos. La rúbrica, en el criterio 4.1.4.19, exige un
+«video demostrativo explicativo» para el nivel Destacado.
 
 Guion sugerido:
 

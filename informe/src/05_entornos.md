@@ -117,6 +117,8 @@ Las pruebas se ejecutarían en tres fases. La primera es de laboratorio: se repi
 
 Los indicadores se calculan a partir de la propia telemetría: la disponibilidad es la proporción de intervalos de 10 s con al menos un mensaje; la latencia, la diferencia entre la marca de tiempo del dato y su recepción en la API; la completitud, la proporción de mensajes con las cuatro magnitudes válidas. Un piloto que no alcance los criterios no invalida la arquitectura, pero obliga a revisar la conectividad y la instalación antes de escalar.
 
+El video demostrativo explicativo, con una duración máxima de 10 minutos, está disponible en [Completar enlace del video]. En él se muestran el prototipo en funcionamiento, las pruebas de validación y sus resultados; el archivo también se entrega en la carpeta `video/` junto con el repositorio.
+
 ## VI.6 Recomendaciones
 
 Para el entorno de flotas se recomienda priorizar la conectividad celular, incorporar GPS para geocercas y rutas, y desarrollar una vista de supervisor con indicadores por vehículo y por conductor. También conviene automatizar el aprovisionamiento de dispositivos para que la instalación de un lote no dependa de configuraciones manuales.

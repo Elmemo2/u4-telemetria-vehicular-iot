@@ -51,6 +51,8 @@ La Figura 3 presenta la alerta y el historial. La alerta combina el aviso emerge
 
 Las decisiones de diseño priorizaron la lectura rápida en un contexto de conducción: tipografía grande para las métricas, contraste alto, color verde para el estado normal y rojo para la alerta, y un único gesto para volver al monitoreo. Los componentes respetan un área táctil mínima de 48 dp y declaran descripciones de accesibilidad para los lectores de pantalla.
 
+El código fuente de la aplicación, junto con el firmware del ESP32 y los scripts de infraestructura, se publica en el repositorio público https://github.com/Elmemo2/u4-telemetria-vehicular-iot. El repositorio no incluye el APK ni los certificados: el APK se regenera con Gradle y los certificados con `setup_esp32_thing.py`, de modo que no se exponen claves privadas ni el archivo `secrets.h`.
+
 ## V.3 Integración de hardware
 
 La aplicación se comunica con el hardware por dos caminos. El camino principal es indirecto: la app consulta la API, esta lee DynamoDB y DynamoDB recibe lo que el ESP32 publicó en AWS IoT Core. El camino secundario es directo y local, mediante USB OTG y el protocolo serie que el firmware expone para diagnóstico. La Figura 4 muestra ambos recorridos.
@@ -117,8 +119,3 @@ La arquitectura actual sirve a un vehículo y a un usuario, pero los componentes
 
 El crecimiento horizontal está respaldado por los servicios gestionados: DynamoDB admite particiones por `deviceId`, Lambda escala por invocación y API Gateway aplica cuotas por ruta. El límite práctico no es la infraestructura, sino la calidad de la conectividad en el vehículo y la cobertura de PIDs del modelo. Para una flota conviene sustituir el WiFi por LTE-M y añadir almacenamiento en el dispositivo para operar en zonas sin cobertura, de modo que los mensajes se sincronicen cuando se recupere la red.
 
-## V.6 Repositorio y video demostrativo
-
-El código fuente de la aplicación Android, junto con el firmware del ESP32, los scripts de infraestructura y esta documentación, se publica en un repositorio público de GitHub: https://github.com/Elmemo2/u4-telemetria-vehicular-iot
-
-El repositorio no incluye el APK ni los certificados. El APK se regenera con Gradle y los certificados se crean con `setup_esp32_thing.py`; de este modo no se exponen claves privadas ni el archivo `secrets.h`. El video demostrativo se entrega en la carpeta `video/` del repositorio y su enlace público queda como [Completar enlace del video].
