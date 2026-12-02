@@ -6,8 +6,13 @@ los sirve a la app Android, que además alerta al conductor con sonido y aviso
 en pantalla.
 
 > La carpeta de la Unidad 3 (`codigo APK y extras`) se conserva intacta como
-> referencia del trabajo anterior. Este repositorio es la copia de trabajo de
-> la Unidad 4 y no tiene remoto.
+> referencia del trabajo anterior. Este repositorio contiene la copia de trabajo
+> de la Unidad 4.
+
+## Enlaces
+
+- Repositorio: https://github.com/Elmemo2/u4-telemetria-vehicular-iot
+- Video demostrativo: `[Completar enlace del video]` (el archivo se entrega en `video/`)
 
 ## Estructura
 
@@ -83,4 +88,3 @@ python codigo\aws\test_api_lambda.py
 - `secrets.h`, `.env`, `local.properties`, `*.pem`, `*.key` y `certs/` están
   ignorados por Git.
 - No se versionan certificados ni claves: se regeneran con los scripts.
-- El repositorio no tiene remoto; nada se publica fuera del equipo.

@@ -43,7 +43,7 @@ Android.
 | `docs/PRUEBAS.md` | Matriz de pruebas y resultados |
 | `docs/AWS_PASO_A_PASO.md` | Reproducción de la infraestructura AWS |
 | `informe/referencia/` | Guía, plantilla y rúbrica del profesor |
-| `informe/` | Informe final (pendiente) |
+| `informe/` | Informe final en DOCX y PDF |
 | `video/` | Video demostrativo (pendiente) |
 
 ---
@@ -60,10 +60,11 @@ Android.
 | 5 | Migrar a U4, usuarios, login y app contra la API | Cerrada |
 | 6 | Alertas sonora, visual y de notificación | Cerrada |
 | 7 | Prueba con el vehículo real y robustez offline | Cerrada |
-| 8 | Informe de factibilidad, video y cierre | **En curso** |
+| 8 | Informe de factibilidad, video y cierre | **En curso** (informe listo) |
 
-La implementación y las pruebas técnicas están terminadas. Lo que falta es el
-**informe**, el **video** y la decisión sobre los recursos de la Unidad 3.
+La implementación y las pruebas técnicas están terminadas y el informe está
+generado. Lo que falta es el **video** y la decisión sobre los recursos de la
+Unidad 3.
 
 ---
 
@@ -75,25 +76,25 @@ La implementación y las pruebas técnicas están terminadas. Lo que falta es el
 |---|---|---|
 | 1. Corrección del prototipo de hardware | 1, 2 y 7 | Hecho |
 | 2. Corrección de la aplicación móvil | 5, 6 y 7 | Hecho |
-| 3. Revisión de la plantilla de informe | 8 | Plantilla y guía revisadas; rúbrica pendiente |
-| 4. Documentación del hardware | 8 | Material listo; redacción pendiente |
-| 5. Documentación de antenas inalámbricas | 8 | Material listo; redacción pendiente |
-| 6. Análisis del entorno IoT | 8 | **Pendiente** |
-| 7. Documentación de la app móvil | 8 | Material listo; redacción pendiente |
-| 8. Elaboración y verificación del informe | 8 | **Pendiente** |
+| 3. Revisión de la plantilla de informe | 8 | Plantilla, guía y rúbrica revisadas |
+| 4. Documentación del hardware | 8 | Redactada |
+| 5. Documentación de antenas inalámbricas | 8 | Redactada |
+| 6. Análisis del entorno IoT | 8 | Desarrollado |
+| 7. Documentación de la app móvil | 8 | Redactada |
+| 8. Elaboración y verificación del informe | 8 | Informe generado y revisado |
 
 ### 2.2 Secciones del informe
 
 | Sección | Estado | Material de origen |
 |---|---|---|
-| I. Introducción | Pendiente | Etapas 0 a 7 |
-| II. Objetivos | Pendiente | Ficha académica y alcance |
-| III. Microcontrolador, sensores y actuadores | Material listo | Etapas 1, 2, 5 y 7 |
-| IV. Antenas inalámbricas | Material listo | Etapas 1, 3 y 5 |
-| V. Aplicación móvil e IoT | Material listo | Etapas 5, 6 y 7 |
-| VI. Análisis de entornos posibles | **Pendiente** | Por desarrollar en la etapa 8 |
-| Conclusiones | Pendiente | Cierre del informe |
-| Referencias | Pendiente | APA |
+| I. Introducción | Redactada | Etapas 0 a 7 |
+| II. Objetivos | Redactado | Ficha académica y alcance |
+| III. Microcontrolador, sensores y actuadores | Redactado | Etapas 1, 2, 5 y 7 |
+| IV. Antenas inalámbricas | Redactado | Etapas 1, 3 y 5 |
+| V. Aplicación móvil e IoT | Redactado | Etapas 5, 6 y 7 |
+| VI. Análisis de entornos posibles | Redactado | Tres entornos y factibilidad |
+| Conclusiones | Redactadas | Cierre del informe |
+| Referencias | Redactadas | APA |
 
 ---
 
@@ -385,27 +386,32 @@ app sin datos y proxy retirado.
 
 ## 11. ETAPA 8 — Informe, video y cierre
 
-**Estado:** en curso.
+**Estado:** informe terminado; video pendiente.
 
 ### 11.1 Informe (máximo 25 páginas)
 
-| Sección | Qué falta | Fuente |
-|---|---|---|
-| I. Introducción | Redactar (máximo 1 página) | Etapas 0 a 7 |
-| II. Objetivos | Redactar objetivo general y específicos | Ficha académica |
-| III. Microcontrolador, sensores y actuadores | Redactar y agregar esquema de conexión | Etapas 1, 2, 5 y 7 |
-| IV. Antenas inalámbricas | Redactar selección, integración, programación y seguridad | Etapas 1, 3 y 5 |
-| V. Aplicación móvil e IoT | Redactar requisitos, diseño, integración, pruebas y escalabilidad | Etapas 5, 6 y 7 |
-| VI. Análisis de entornos posibles | **Desarrollar**: al menos 3 entornos, factibilidad técnica y económica, estándares OT, limitaciones, pruebas y recomendaciones | Nuevo |
-| Conclusiones | Redactar (mínimo 1 página) | Cierre |
-| Referencias | Citar en APA | Bibliografía |
+El informe se redactó en Markdown (`informe/src/`) y se genera en DOCX sobre la
+plantilla oficial con `informe/tools/build_informe.py`. El resultado es
+`informe/TI3042_U4_Informe.docx` (25 páginas), con portada institucional, índice,
+nueve tablas, cuatro figuras, referencias en APA y anexo de correcciones.
+
+| Sección | Estado |
+|---|---|
+| I. Introducción | Redactada |
+| II. Objetivos | Redactado |
+| III. Microcontrolador, sensores y actuadores | Redactado, con esquema de conexión |
+| IV. Antenas inalámbricas | Redactado |
+| V. Aplicación móvil e IoT | Redactado, con capturas y repositorio |
+| VI. Análisis de entornos posibles | Redactado con tres entornos y factibilidad |
+| Conclusiones | Redactadas |
+| Referencias y anexo | APA y Tabla A1 |
 
 **Requisitos formales:** carta, márgenes 2,5 cm, Arial o Calibri 11,
 justificado, interlineado sencillo, títulos 14 y subtítulos 12 en negrita.
 
-**Pendiente académico importante:** la plantilla pide un **link de GitHub con el
-código de la app**. El repositorio es local y sin remoto; hay que decidir si se
-publica o se justifica la entrega del código adjunto.
+**Repositorio:** el código se publicó en
+https://github.com/Elmemo2/u4-telemetria-vehicular-iot. El informe lo cita en la
+sección V.6.
 
 ### 11.2 Video (máximo 10 minutos)
 
@@ -418,6 +424,9 @@ Guion sugerido:
 5. App: registro, login, monitoreo e historial.
 6. Alertas: temperatura y combustible.
 7. Cierre: limitaciones y mejoras.
+
+El video se entrega en `video/`; el enlace público queda pendiente y el informe
+lo marca como «[Completar enlace del video]».
 
 ### 11.3 Recursos de la Unidad 3
 
