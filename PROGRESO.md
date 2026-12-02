@@ -1,676 +1,488 @@
-# Progreso — Unidad 4
+# PROGRESO — Unidad 4 (TI3042)
 
-Bitácora del entregable de la Unidad 4. La carpeta `codigo APK y extras` de la
-Unidad 3 se conserva intacta como referencia y no forma parte de este
-repositorio.
+**Proyecto:** sistema de monitoreo vehicular IoT con ESP32, ELM327, AWS y app
+Android.
 
-- **Repositorio:** `UNIDAD 4/Entregables`, rama `main`, sin remoto.
-- **Alcance:** firmware ESP32 + AWS + API + app Android + documentación.
-- **Estado:** M1, M2 y M3 cerrados; M4a (recursos AWS nuevos), M4b (publicación
-  real del ESP32), M4c (Lambda y API), M4d (prueba en emulador), 4C-1/4C-2
-  (usuarios, registro/login, URL base y prueba desde la app), 4D (alertas
-  sonora y visual) y 4E (prueba con el vehículo real y estado offline) cerrados.
-  Pendiente: exportar los recursos de U3 con autorización y cerrar
-  informe/video.
+> Este documento es la **bitácora académica por etapas**. Registra qué se
+> buscaba en cada etapa, qué se hizo, qué resultó y con qué evidencia se
+> demuestra. El detalle técnico de los hitos de migración a U4 está en
+> [`docs/BITACORA_TECNICA.md`](docs/BITACORA_TECNICA.md) y las etapas base
+> completas en [`docs/ETAPAS_BASE.md`](docs/ETAPAS_BASE.md).
 
-## 1. Decisiones
+---
 
-| Tema | Decisión |
+## 0. Ficha académica
+
+| Ítem | Valor |
 |---|---|
-| Arquitectura | ESP32 -> AWS IoT Core -> regla -> DynamoDB; Lambda + API Gateway para la app |
-| Dispositivo | `esp32-u4-01` |
-| Topics | `u4/telemetry`, `u4/commands`, `u4/acks`, `u4/status` |
-| Tabla de telemetría | `u4_telemetry` (`deviceId` S, `ts` N) |
-| Regla | `u4_telemetry_a_dynamodb`, SQL `FROM 'u4/telemetry/+'` |
-| Thing / política | `esp32-u4-01` / `U4-ESP32-Policy` |
-| Lambda / API | `u4-api` |
-| Usuarios | `u4_users` (clave `rut`; PBKDF2-HMAC-SHA256; JWT HS256) |
-| HMAC | `U4_HMAC_KEY` con valor nuevo, solo en `secrets.h` local y entorno |
-| Android | `applicationId com.example.u4`; namespace y paquete Kotlin `com.example.eva2` |
-| Comandos | Cancelados: el actuador es el teléfono (sonido + aviso visual) |
-| Recursos de la Unidad 3 | No se renombran ni se borran; se conservan hasta validar U4 |
+| Asignatura | Aplicaciones móviles para IoT |
+| Unidad | 4 — Unidad integradora |
+| Aprendizaje esperado | 4.1 Desarrolla en distintos entornos de trabajo para implementar soluciones tecnológicas en el ámbito del hardware y software, incorporando los estándares para las necesidades de la industria |
+| Entregable sumativo | Informe de factibilidad implementativa + video demostrativo |
+| Equipo | _(completar: integrantes)_ |
+| Sección | _(completar)_ |
+| Docente | _(completar)_ |
+| Fecha | Diciembre de 2026 |
 
-## 2. M1 — Estructura del entregable
+### 0.1 Criterios de evaluación
 
-Se aprobó esta estructura:
+| Criterio | Qué debe demostrar el trabajo |
+|---|---|
+| 4.1.1 | Usa microcontrolador, integrando sensores y actuadores |
+| 4.1.2 | Emplea antenas inalámbricas (Bluetooth o WiFi), integrándolas al microcontrolador |
+| 4.1.3 | Analiza entornos posibles de implementación IoT según estándares de la industria OT |
+| 4.1.4 | Desarrolla una aplicación móvil IoT considerando distintos componentes de hardware |
+
+### 0.2 Documentos de trabajo
+
+| Documento | Para qué sirve |
+|---|---|
+| `PROGRESO.md` | Este documento: seguimiento académico por etapas |
+| `docs/ETAPAS_BASE.md` | Registro histórico completo de las etapas 0 a 4 |
+| `docs/BITACORA_TECNICA.md` | Detalle técnico de M1 a 4E, evidencias y commits |
+| `docs/PRUEBAS.md` | Matriz de pruebas y resultados |
+| `docs/AWS_PASO_A_PASO.md` | Reproducción de la infraestructura AWS |
+| `informe/referencia/` | Guía, plantilla y rúbrica del profesor |
+| `informe/` | Informe final (pendiente) |
+| `video/` | Video demostrativo (pendiente) |
+
+---
+
+## 1. Estado general por etapas
+
+| Etapa | Objetivo | Estado |
+|---|---|---|
+| 0 | Reconocer el sistema heredado y decidir la arquitectura | Cerrada |
+| 1 | Conectar el ESP32 con el ELM327 por Bluetooth | Cerrada |
+| 2 | Construir el JSON real desde OBD-II y su contrato | Cerrada |
+| 3 | Publicar el JSON en AWS IoT Core | Cerrada |
+| 4 | Backend serverless: regla IoT, Lambda y API | Cerrada |
+| 5 | Migrar a U4, usuarios, login y app contra la API | Cerrada |
+| 6 | Alertas sonora, visual y de notificación | Cerrada |
+| 7 | Prueba con el vehículo real y robustez offline | Cerrada |
+| 8 | Informe de factibilidad, video y cierre | **En curso** |
+
+La implementación y las pruebas técnicas están terminadas. Lo que falta es el
+**informe**, el **video** y la decisión sobre los recursos de la Unidad 3.
+
+---
+
+## 2. Relación con la guía y el informe
+
+### 2.1 Pasos de la guía
+
+| Paso de la guía | Etapa | Estado |
+|---|---|---|
+| 1. Corrección del prototipo de hardware | 1, 2 y 7 | Hecho |
+| 2. Corrección de la aplicación móvil | 5, 6 y 7 | Hecho |
+| 3. Revisión de la plantilla de informe | 8 | Plantilla y guía revisadas; rúbrica pendiente |
+| 4. Documentación del hardware | 8 | Material listo; redacción pendiente |
+| 5. Documentación de antenas inalámbricas | 8 | Material listo; redacción pendiente |
+| 6. Análisis del entorno IoT | 8 | **Pendiente** |
+| 7. Documentación de la app móvil | 8 | Material listo; redacción pendiente |
+| 8. Elaboración y verificación del informe | 8 | **Pendiente** |
+
+### 2.2 Secciones del informe
+
+| Sección | Estado | Material de origen |
+|---|---|---|
+| I. Introducción | Pendiente | Etapas 0 a 7 |
+| II. Objetivos | Pendiente | Ficha académica y alcance |
+| III. Microcontrolador, sensores y actuadores | Material listo | Etapas 1, 2, 5 y 7 |
+| IV. Antenas inalámbricas | Material listo | Etapas 1, 3 y 5 |
+| V. Aplicación móvil e IoT | Material listo | Etapas 5, 6 y 7 |
+| VI. Análisis de entornos posibles | **Pendiente** | Por desarrollar en la etapa 8 |
+| Conclusiones | Pendiente | Cierre del informe |
+| Referencias | Pendiente | APA |
+
+---
+
+## 3. ETAPA 0 — Reconocimiento y planificación
+
+**Estado:** cerrada el 30-11-2026.
+
+**Objetivo:** entender cómo funcionaba la solución de la Unidad 3, detectar sus
+límites y decidir la arquitectura de la Unidad 4.
+
+**Hallazgos principales**
+
+- La app leía una API Flask en una VM; el gateway Python escribía en DynamoDB y
+  republicaba en IoT Core.
+- No existía regla IoT Core → DynamoDB.
+- El contrato JSON ya estaba definido, pero la app no mostraba los PIDs no
+  soportados.
+- El ELM327 entrega RPM, velocidad, refrigerante y voltaje; el combustible no
+  está soportado por el vehículo.
+
+**Decisiones**
+
+- Sacar la Raspberry del camino de los datos: ESP32 → IoT Core → regla →
+  DynamoDB; Lambda + API Gateway para la app.
+- Mantener el contrato JSON y la cadena canónica de la HMAC.
+- Usar el teléfono como actuador (sonido, vibración y aviso visual).
+
+**Evidencia:** `docs/ETAPAS_BASE.md`, sección ETAPA 0.
+
+---
+
+## 4. ETAPA 1 — ESP32 ↔ ELM327 por Bluetooth Classic
+
+**Estado:** cerrada el 30-11-2026.
+
+**Objetivo:** que el ESP32 leyera datos reales del vehículo a través del
+ELM327, sin depender de la Raspberry.
+
+**Resultado en el vehículo** (Daihatsu Terios 2007, ELM327 Mini v1.5):
+
+| Dato | Resultado |
+|---|---|
+| Bluetooth Classic | Conectado por MAC, sin autenticación |
+| Adaptador | `ELM327 v1.5` |
+| Protocolo | `ISO 15765-4 CAN (11 bit, 500 kbps)` |
+| RPM (`010C`) | Sí: 700–730 rpm en ralentí, 4197 rpm al acelerar |
+| Velocidad (`010D`) | Sí: 0 km/h detenido |
+| Refrigerante (`0105`) | Sí: 83–85 °C |
+| Combustible (`012F`) | No soportado: queda `N/D` |
+| Voltaje (`0142`) | Sí: 12.6 V con contacto, 13.6–14.0 V con motor |
+
+**Problemas corregidos**
+
+- Métricas congeladas al apagar el motor: ahora cada una vence a los 4 s y pasa
+  a `N/D`.
+- Pérdida total del Bluetooth al desenchufar el ELM327: se reemplazó el
+  `discover()` bloqueado por un inquiry directo de ESP-IDF y se reconecta sin
+  reiniciar.
+- Intentos de PIN innecesarios: este clon abre SPP sin autenticación.
+
+**Evidencia:** `docs/ETAPAS_BASE.md`, sección ETAPA 1; capturas del monitor
+serie en `evidencias/esp32/`.
+
+---
+
+## 5. ETAPA 2 — JSON real desde OBD-II
+
+**Estado:** cerrada el 30-11-2026.
+
+**Objetivo:** convertir las lecturas OBD-II en el JSON del contrato, con HMAC y
+metadatos de capacidades.
+
+**Resultado**
+
+- Contrato v2 aditivo: se agregó `capabilities` para distinguir un PID no
+  soportado (`N/D`) de un cero real.
+- HMAC-SHA256 con la misma cadena canónica de la Unidad 3.
+- Validador Python `codigo/tools/validate_telemetry.py` acepta el JSON y rechaza
+  alteraciones.
+- La app compila y muestra `N/D` en combustible.
+
+**Criterios de aceptación:** todos cumplidos (JSON, `capabilities`, HMAC,
+validador, compilación y prueba real).
+
+**Deuda detectada:** el historial de la app todavía no muestra `N/D` para PIDs no
+soportados; se arrastra a la etapa 5.
+
+**Evidencia:** `docs/ETAPAS_BASE.md`, sección ETAPA 2;
+`evidencias/esp32/20261201_validate_telemetry_selftest_u4.log`.
+
+---
+
+## 6. ETAPA 3 — Publicación en AWS IoT Core
+
+**Estado:** cerrada el 30-11-2026.
+
+**Objetivo:** publicar el JSON en AWS IoT Core por MQTT sobre TLS 8883 con
+certificado X.509.
+
+**Resultado**
+
+- Firmware con WiFi + TLS en la partición `huge_app`.
+- Certificado ECC P-256 del thing, endpoint y tópico correctos.
+- JSON sintético y JSON real recibidos por un suscriptor independiente.
+- Lectura real de referencia: `rpm=875`, `temperature=77`, `voltage=13.9`,
+  `capabilities.fuel=false`, `seq=872`.
+- Reconexión automática tras cortar el WiFi, sin reiniciar el ESP32.
+- Heap con OBD + MQTT: 70 044 B antes del handshake y 26 636 B después.
+
+**Evidencia:** `docs/ETAPAS_BASE.md`, sección ETAPA 3;
+`evidencias/esp32/20261201_m4b_monitor_x.log`.
+
+---
+
+## 7. ETAPA 4 — Backend serverless en AWS
+
+**Estado:** cerrada el 30-11-2026 (base). La migración a U4 se completó en la
+etapa 5.
+
+**Objetivo:** quitar la Raspberry del camino de los datos.
 
 ```
-Entregables/
-├─ codigo/{android,esp32,aws,tools}
-├─ docs/
-├─ evidencias/{aws,esp32,android,obd}
-├─ informe/{referencia}      (referencia ignorada por Git)
-├─ video/
-├─ README.md
-├─ PROGRESO.md
-└─ .gitignore
+ESP32 --MQTT/TLS 8883--> AWS IoT Core --regla SQL--> DynamoDB
+                                                          ^
+                                   App Android <-- API Gateway + Lambda
 ```
 
-Decisiones asociadas:
+**Resultado**
 
-- Validador en `codigo/tools/` junto a `models.py`.
-- `secrets.h` y certificados se crean localmente y no se versionan.
-- `docs/` parte de `AWS_PASO_A_PASO.md` y `PRUEBAS.md`.
-- `informe/` y `video/` se crean vacíos; la documentación del profesor va en
-  `informe/referencia/`, ignorada por Git.
+- Regla `eva3_telemetry_a_dynamodb` con `SELECT` explícito del contrato.
+- Función `eva3-api` (Python 3.12, 256 MB, timeout 10 s).
+- HTTP API con `/api/health`, `/api/vehicle/status`, `/api/vehicle/history` y
+  CORS.
+- Pruebas: health 200, status sin token 401, status con JWT 200, history 200.
 
-## 3. M2 — Copia desde la Unidad 3
+**Pendientes que pasaron a U4**
 
-Se copió solo lo que usa el flujo actual:
+- Prueba con lectura OBD real de punta a punta.
+- Login/registro en AWS (la app solo tenía Flask).
+- Cambiar la URL base de la app al API Gateway.
 
-- `codigo/android` sin `build/`, `.gradle/`, `.kotlin/`, `.idea/` ni
-  `local.properties`.
-- `codigo/esp32` sin `secrets.h`, `.pio/` ni certificados.
-- `codigo/aws` + `lambda/api/dynamodb_repo.py`.
-- `codigo/tools`: `validate_telemetry.py` + `models.py`.
-- `docs/AWS_PASO_A_PASO.md` y `docs/PRUEBAS.md`.
-- `PROGRESO.md`.
+**Evidencia:** `docs/ETAPAS_BASE.md`, sección ETAPA 4.
 
-No se copió el código legado de Raspberry/Flask, los scripts de despliegue de
-la Unidad 3, el plan de la Unidad 3, el material de video de la Unidad 3, `.git`,
-entornos virtuales, builds ni secretos.
+---
 
-### 3.1 Ajustes de rutas
+## 8. ETAPA 5 — Migración a U4, usuarios y app contra la API
 
-| Archivo | Ajuste |
+**Estado:** cerrada el 01-12-2026.
+
+**Objetivo:** convertir el prototipo `eva3` en el entregable U4, con recursos
+nuevos, usuarios propios y la app apuntando a API Gateway.
+
+### 8.1 Preparación del entregable
+
+- Estructura `codigo/{android,esp32,aws,tools}`, `docs`, `evidencias`,
+  `informe` y `video`.
+- Copia limpia desde la Unidad 3, sin builds, credenciales ni secretos.
+- Renombrado completo a U4: `esp32-u4-01`, `u4_telemetry`, `u4-api`,
+  `U4-ESP32-Policy`, `u4/telemetry/+`.
+- `applicationId com.example.u4`; namespace y paquete Kotlin `com.example.eva2`
+  se mantienen para no romper el código.
+- Firmware `1.6.0-u4`, topic `u4/telemetry/esp32-u4-01`, NVS `u4seq`.
+
+### 8.2 Recursos AWS nuevos
+
+| Recurso | Valor |
 |---|---|
-| `codigo/aws/deploy_api.py` | Empaqueta `codigo/aws/lambda/api/dynamodb_repo.py`; JWT desde entorno o `codigo/.env` |
-| `codigo/aws/test_api_lambda.py` | `sys.path` solo con `lambda/api` |
-| `codigo/tools/validate_telemetry.py` | `models.py` local y `secrets.h` en `codigo/esp32/src/` |
-| READMEs | Rutas nuevas del entregable |
-
-### 3.2 Secretos de la copia
-
-- `secrets.h` local con una clave HMAC nueva de 64 hex, no impresa ni
-  versionada.
-- Certificados ECC P-256 de relleno con `CN=PLACEHOLDER-NO-USAR-*` y
-  `PLACEHOLDER_CERTS_NO_USAR.txt`. Solo permiten compilar; **no se grabó nada**
-  en el ESP32 durante M2.
-- Documentación saneada: `<ID_CUENTA>`, `<ENDPOINT_IOT>`, `<WIFI_SSID>`.
-
-### 3.3 Verificación M2
-
-| Prueba | Resultado |
-|---|---|
-| `pio run -e stage3` | SUCCESS 42.91 s; RAM 18.7 % (61 124 B), flash 52.8 % (1 662 213 B) |
-| `gradlew clean :app:assembleDebug` | BUILD SUCCESSFUL 21 s; APK debug 68.9 MB |
-| `test_api_lambda.py` | 18/18 comprobaciones OK |
-| `validate_telemetry.py --selftest` | SELFTEST OK + 3 negativos OK |
-
-Repositorio: `c8650a7` (copia inicial) y `14c0258` (evidencia M2).
-
-## 4. M3 — Renombrado a U4
-
-No se ejecutó ningún comando que cree, modifique o borre recursos en AWS.
-
-### 4.1 Firmware y validador
-
-| Elemento | Valor U4 |
-|---|---|
-| `DEVICE_ID` | `esp32-u4-01` |
-| Topics | `u4/telemetry`, `u4/commands`, `u4/acks`, `u4/status` |
-| `OBD_BT_LOCAL_NAME` | `ESP32-U4` |
-| `STAGE3_VERSION` | `1.6.0-u4` |
-| NVS de secuencia | `u4seq` |
-| NVS de buffer | `u4buf` |
-| Clave HMAC | `U4_HMAC_KEY` (valor nuevo, local) |
-| Validador | `DEVICE_ID`, `U4_HMAC_KEY` y mensajes U4 |
-
-### 4.2 AWS
-
-| Recurso | Nombre U4 |
-|---|---|
-| Tabla | `u4_telemetry` |
-| Regla | `u4_telemetry_a_dynamodb` |
-| SQL | `FROM 'u4/telemetry/+'` |
+| Tabla | `u4_telemetry` (`deviceId` S, `ts` N) |
 | Thing | `esp32-u4-01` |
 | Política | `U4-ESP32-Policy` |
-| Lambda / API | `u4-api` |
-| Rol IoT | `U4-IoT-DynamoDB-Role` |
-| Rol Lambda | `U4-Api-Lambda-Role` |
+| Certificado | ECC P-256 real, en `codigo/esp32/certs/` (no versionado) |
+| Regla | `u4_telemetry_a_dynamodb`, `FROM 'u4/telemetry/+'` |
+| Endpoint | `a352w1wx03ksiu-ats.iot.us-east-1.amazonaws.com` |
 
-`iot-policy.json` es ahora una plantilla con `<ID_CUENTA>` y `<CLIENT_ID>`.
-`setup_esp32_thing.py` la lee, obtiene la cuenta con `sts:GetCallerIdentity` y
-sustituye ambos marcadores antes de crear la política. `setup_aws.py` quedó como
-creador de la tabla; la política y el certificado del ESP32 los crea
-`setup_esp32_thing.py`.
+### 8.3 Publicación U4
 
-### 4.3 Android
+- Prueba sintética con HMAC válido y `seq=1`.
+- Prueba real del ESP32 por MQTT, recibida en DynamoDB.
+- Tabla limpiada después de cada verificación.
 
-- Textos visibles: `U4`, títulos y `app_name`.
-- `TelemetryCache.device_id` = `esp32-u4-01`.
-- Prefs `u4_session`, base `u4_local.db`, canal `u4_alerts`, clase
-  `U4Application`.
-- `applicationId = "com.example.u4"` para convivir con la app de la Unidad 3.
-- `namespace` y paquete Kotlin `com.example.eva2` sin cambios.
+### 8.4 Lambda y API U4
 
-### 4.4 Documentación
+- Función `u4-api` y HTTP API `rkamr9kuq5`.
+- Rutas: `GET /api/health`, `POST /api/register`, `POST /api/login`,
+  `GET /api/vehicle/status`, `GET /api/vehicle/history`.
+- Pruebas: health, status y history con JWT; 401 sin token.
 
-- `README.md`, `codigo/aws/README.md`, `codigo/esp32/README.md`,
-  `docs/AWS_PASO_A_PASO.md` y `docs/PRUEBAS.md` reescritos con nombres U4.
-- Las referencias a la entrega anterior dicen explícitamente "Unidad 3".
+### 8.5 Usuarios, login y seguridad
 
-### 4.5 Verificación M3
+- Tabla `u4_users`, clave `rut` normalizado.
+- Contraseña con PBKDF2-HMAC-SHA256, sal de 16 B y 600 000 iteraciones.
+- JWT HS256 de 12 h, `iss=u4-api`, `sub=rut`.
+- Throttling: login 2 req/s (burst 5), registro 1 req/s (burst 3).
+- Pruebas: registro 201, duplicado 409, RUT inválido 400, contraseña corta 400,
+  login 200, login malo 401, token alterado 401 y ráfaga con 429.
 
-| Prueba | Resultado | Evidencia |
-|---|---|---|
-| `pio run -e stage3` | SUCCESS 43.23 s; RAM 18.7 % (61 124 B), flash 52.8 % (1 662 197 B) | `evidencias/esp32/20261201_pio_stage3_u4.log` |
-| `gradlew clean :app:assembleDebug` | BUILD SUCCESSFUL 30 s, 37 tareas | `evidencias/android/20261201_gradle_assembleDebug_u4.log` |
-| `test_api_lambda.py` | Todas las comprobaciones OK | `evidencias/aws/20261201_test_api_lambda_u4.log` |
-| `validate_telemetry.py --selftest` | SELFTEST OK + 3 negativos | `evidencias/esp32/20261201_validate_telemetry_selftest_u4.log` |
-| Plantilla de política | `PLANTILLA OK`, sin marcadores, cliente `esp32-u4-01` | `evidencias/aws/20261201_policy_template_u4.log` |
-| `applicationId` | `com.example.u4`, etiqueta `U4` | `aapt dump badging` |
+### 8.6 App contra la API
 
-No se pudo probar login ni monitoreo en ejecución: no hay dispositivo ni
-emulador conectado (`adb devices` vacío) y la app aún apunta a la URL base
-anterior. Esa prueba se hace en M4 después de 4C-1 y del cambio de URL.
+- `SessionStore.DEFAULT_BASE_URL` apunta a
+  `https://rkamr9kuq5.execute-api.us-east-1.amazonaws.com/`.
+- Registro y login desde la app, JWT guardado y pantalla de monitoreo.
+- Monitoreo con dato sintético: `EN VIVO`, `source=dynamodb`, 1850 RPM,
+  62 km/h, 87 °C y 13.8 V.
+- El AVD de prueba no resolvía DNS; se usó un proxy CONNECT local en el host
+  (`10.0.2.2:8888`) sin modificar la app ni instalar una CA. El proxy se retiró
+  al terminar.
 
-### 4.6 Tamaño del APK debug
+**Evidencia:** `evidencias/aws/20261201_4c1_*`,
+`evidencias/aws/20261201_4c2_*` y `evidencias/android/20261201_4c2_*`.
 
-El APK debug pesa 68 975 500 B (68.9 MB). Contenido principal:
+---
 
-| Componente | Tamaño |
-|---|---:|
-| `classes.dex` | 40.43 MB |
-| `classes13.dex` | 14.31 MB |
-| `classes14.dex` | 7.67 MB |
-| `resources.arsc` | 1.54 MB |
-| `classes2.dex` | 0.51 MB |
-| resto de `.dex` y recursos | < 1 MB |
+## 9. ETAPA 6 — Alertas sonora y visual
 
-`classes.dex` contiene 17 169 clases, de las cuales 15 914 son de
-`androidx.compose`. Los otros dos `.dex` grandes también son Compose,
-`androidx.core`, Kotlin, OkHttp/Retrofit y Gson. La causa es que es un build
-**debug** con información de depuración y `androidx.compose.ui:ui-tooling`
-(debugImplementation). Un build release con R8 reduciría el tamaño; no se
-cambió nada todavía.
+**Estado:** cerrada el 01-12-2026.
 
-### 4.7 Nombres anteriores
+**Objetivo:** que el teléfono actúe como actuador cuando el vehículo supera un
+umbral.
 
-La búsqueda del nombre anterior (sin distinguir mayúsculas) en archivos de
-texto del repositorio queda **sin ocurrencias**. Las referencias históricas a la
-entrega anterior se expresan como "Unidad 3".
+**Implementación**
 
-## 5. M4a — Recursos AWS nuevos (01-12-2026)
+- Canal `u4_alerts` con importancia HIGH, sonido del sistema y patrón de
+  vibración `[0, 500, 200, 500]`.
+- Sonido explícito con `RingtoneManager`.
+- Vibración de 500 ms.
+- Notificación *heads-up* con el detalle del umbral.
+- Banner rojo dentro de la app con botón **Cerrar**.
+- Umbrales: temperatura > 90 °C y combustible < 20 %.
+- Antirrebote de 60 s; el modo demo usa `force = true` y fuerza la capacidad
+  para probar aunque el PID sea `N/D`.
 
-Se crearon los recursos U4 sin tocar ningún recurso de la Unidad 3.
-
-| Recurso | Estado | Identificador |
-|---|---|---|
-| Tabla DynamoDB | ACTIVE | `u4_telemetry` · `arn:aws:dynamodb:us-east-1:712643178940:table/u4_telemetry` |
-| Claves de la tabla | OK | `deviceId` (String, HASH), `ts` (Number, RANGE) |
-| Thing | creado | `esp32-u4-01` · `arn:aws:iot:us-east-1:712643178940:thing/esp32-u4-01` |
-| Política | creada | `U4-ESP32-Policy` |
-| Certificado | ACTIVE | `arn:aws:iot:us-east-1:712643178940:cert/0018054d0a4a403a329953c3939b55bcd82a4761e001cec124f0bd5754cd690a` |
-| Regla | habilitada | `u4_telemetry_a_dynamodb` · `arn:aws:iot:us-east-1:712643178940:rule/u4_telemetry_a_dynamodb` |
-| Rol de la regla | LabRole | `arn:aws:iam::712643178940:role/LabRole` |
-
-### 5.1 Política
-
-`U4-ESP32-Policy` quedó con mínimo privilegio:
-
-- `iot:Connect` -> `client/esp32-u4-01`.
-- `iot:Publish` / `iot:Receive` -> `topic/u4/*`.
-- `iot:Subscribe` -> `topicfilter/u4/*`.
-
-El certificado está **ACTIVE**, adjunto al thing `esp32-u4-01` y a la política
-`U4-ESP32-Policy`.
-
-### 5.2 Regla
-
-```sql
-SELECT deviceId, ts, seq, rpm, speed, temperature, voltage, fuel,
-       vehicleStatus, engineStatus, capabilities, hmac
-FROM 'u4/telemetry/+'
-```
-
-`ruleDisabled = false`; acción `dynamodbv2.putItem` sobre `u4_telemetry` con
-`LabRole`.
-
-### 5.3 Certificados locales
-
-Se reemplazaron los certificados de relleno:
-
-- `root-ca.pem`: Amazon Root CA 1 real (`CN=Amazon Root CA 1`).
-- `device.crt.pem`: certificado ECC P-256 del thing `esp32-u4-01`
-  (`CN=esp32-u4-01`, curva `secp256r1`).
-- `device.key.pem`: clave privada ECC P-256; coincide con la clave pública del
-  certificado.
-- Se eliminó `PLACEHOLDER_CERTS_NO_USAR.txt`.
-- `certs/` sigue ignorado por Git; no se versionó ninguna clave.
-
-### 5.4 Verificación
+**Pruebas**
 
 | Prueba | Resultado |
 |---|---|
-| Tabla | ACTIVE, claves correctas |
-| Thing | existe y tiene el certificado adjunto |
-| Certificado | ACTIVE, adjunto al Thing y a `U4-ESP32-Policy` |
-| Política | clientId y topics U4 correctos |
-| Regla | habilitada, SQL U4, destino `u4_telemetry`, rol `LabRole` |
-| Clave/certificado | ECC P-256, `public numbers match: True` |
+| Temperatura 95 °C | Banner, notificación y sonido |
+| Combustible 15 % | Banner, notificación y sonido |
+| Botón “Probar alerta” | Banner, notificación y sonido |
+| Logcat | 3 × `U4Alert: sonido de alerta reproducido` |
+| Canal | Importancia 4, sonido y vibración activos |
 
-Evidencias: `evidencias/aws/20261201_m4a_crear_tabla_u4.log`,
-`20261201_m4a_crear_thing_cert_u4.log`, `20261201_m4a_crear_regla_u4.log`,
-`20261201_m4a_verificacion.log`, `20261201_m4a_certs_verificacion.log` y
-`20261201_m4a_cert_key_match.log`.
+**Evidencia:** `evidencias/android/20261201_4d_*`.
 
-## 6. M4b — Publicación sintética y build para el ESP32 (01-12-2026)
+---
 
-El AWS CLI no está instalado en este equipo. La publicación se hizo con
-`boto3.client("iot-data").publish(...)`, la misma API `iot-data` que usa el CLI,
-contra el topic `u4/telemetry/esp32-u4-01`.
+## 10. ETAPA 7 — Prueba con el vehículo real y robustez offline
 
-### 6.1 JSON publicado
+**Estado:** cerrada el 01-12-2026.
 
-| Campo | Valor |
+**Objetivo:** validar el flujo completo con el auto encendido y corregir el
+comportamiento cuando la telemetría deja de llegar.
+
+**Resultado con el auto encendido**
+
+| Dato | Resultado |
 |---|---|
-| `deviceId` | `esp32-u4-01` (igual al del topic) |
-| `ts` | milisegundos actuales al momento de publicar |
-| `seq` | `1` |
-| `rpm` | `1850` |
-| `speed` | `62` |
-| `temperature` | `87` |
-| `voltage` | `13.8` |
-| `fuel` | `0` con `capabilities.fuel = false` |
-| `vehicleStatus` | `CONECTADO` |
-| `engineStatus` | `NORMAL` |
-| `hmac` | HMAC-SHA256 con `U4_HMAC_KEY` local; no se imprime la clave |
-
-La cadena canónica fue
-`esp32-u4-01|<ts_ms>|1|1850|62|87|13.8|0`. El JSON se validó localmente con
-`validate_telemetry.py` antes de publicar.
-
-### 6.2 Resultado en DynamoDB
-
-- El item apareció en `u4_telemetry` con los **12 campos**: `deviceId`, `ts`,
-  `seq`, `rpm`, `speed`, `temperature`, `voltage`, `fuel`, `vehicleStatus`,
-  `engineStatus`, `capabilities` y `hmac`.
-- `capabilities` se guardó como mapa con `rpm`, `speed`, `temperature`,
-  `voltage` en `true` y `fuel` en `false`.
-- La comparación payload <-> DynamoDB dio `OK (12 campos)`.
-- Se borró el item de prueba y la tabla quedó con **0 items**
-  (`TABLA LIMPIA OK`).
-
-### 6.3 Build
-
-| Prueba | Resultado |
-|---|---|
-| `pio run -e stage3` (clean) | SUCCESS 42.86 s |
-| RAM | 18.7 % (61 124 B de 327 680 B) |
-| Flash | 52.9 % (1 663 301 B de 3 145 728 B) |
-| `firmware.bin` | 1 669 872 B |
-| Certificados | `root-ca.pem`, `device.crt.pem` y `device.key.pem` incrustados |
-
-### 6.4 Comando de upload y monitor
-
-Desde PowerShell:
-
-```powershell
-cd "C:\Users\ATLAS OS\Desktop\inacap\Cuarto semestre\Aplicaciones para IOT\UNIDAD 4\Entregables\codigo\esp32"
-& "$env:USERPROFILE\.platformio\penv\Scripts\pio.exe" run -e stage3 -t upload --upload-port COM8
-& "$env:USERPROFILE\.platformio\penv\Scripts\pio.exe" device monitor --port COM8 --baud 115200
-```
-
-`COM8` es el CP210x del ESP32 detectado con `pio device list`.
-
-Después de que el monitor muestre WiFi, NTP y MQTT conectados, pulsar `x`. La
-salida esperada es:
-
-```text
-# Prueba sintetica publicada (no es una lectura del vehiculo)
-# canonical: esp32-u4-01|<ts_ms>|<seq>|1850|62|87|13.8|0
-JSON {"deviceId":"esp32-u4-01","ts":<ts_ms>,"seq":<seq>,"rpm":1850,"speed":62,"temperature":87,"voltage":13.8,"fuel":0,"vehicleStatus":"CONECTADO","engineStatus":"NORMAL","capabilities":{"rpm":true,"speed":true,"temperature":true,"voltage":true,"fuel":false},"hmac":"<64 hex>"}
-# MQTT: publicado seq=<seq> en u4/telemetry/esp32-u4-01
-```
-
-`<seq>` será `1` en la primera pulsación si la NVS `u4seq` está vacía y luego
-incrementa. Si MQTT aún no está listo, en vez de la última línea aparece
-`# MQTT: no conectado (...)`; en ese caso esperar y volver a pulsar `x`.
-
-### 6.5 Prueba real del ESP32 con `x`
-
-El usuario grabó el firmware en `COM8` y pulsó `x` con el monitor serie abierto.
-La salida confirmó:
-
-```text
-# secuencia persistida: 0
-# WiFi conectado, IP 192.168.1.12
-# NTP sincronizado: 2026-12-01 03:42:05 UTC (epoch 1796096525)
-# MQTT: conectado (TLS X.509, heap 33252 B)
-# Prueba sintetica publicada (no es una lectura del vehiculo)
-# canonical: esp32-u4-01|1796096527717|1|1850|62|87|13.8|0
-JSON {"deviceId":"esp32-u4-01","ts":1796096527717,"seq":1,...}
-# MQTT: publicado seq=1 en u4/telemetry/esp32-u4-01
-```
-
-El item apareció en `u4_telemetry` y se verificó contra la nube:
-
-| Verificación | Resultado |
-|---|---|
-| 12 campos presentes | OK |
-| `deviceId=esp32-u4-01`, `ts=1796096527717`, `seq=1` | OK |
-| `rpm/speed/temperature/voltage/fuel` = `1850/62/87/13.8/0` | OK |
-| `vehicleStatus/engineStatus` = `CONECTADO/NORMAL` | OK |
-| `capabilities` con `fuel=false` y el resto `true` | OK |
-| HMAC guardado vs. HMAC recalculado con `U4_HMAC_KEY` | **coinciden** |
-
-El HMAC del ESP32 (`0f54c8…87c0`) coincide exactamente con el recalculado en
-Python, así que la clave local y la grabada en el firmware son la misma.
-
-### 6.6 Limpieza
-
-Al terminar cada verificación se borran los items de prueba de
-`u4_telemetry`; la tabla debe quedar solo con datos reales.
-
-- Tras la publicación por `iot-data`: item borrado, tabla en 0.
-- Tras la publicación real del ESP32 con `x`: item borrado, tabla en 0
-  (`TABLA LIMPIA OK`).
-
-## 7. M4c — Lambda y API Gateway (01-12-2026)
-
-| Recurso | Valor |
-|---|---|
-| Lambda | `u4-api`, Python 3.12, 256 MB, timeout 10 s |
-| Rol de la Lambda | `LabRole` |
-| Paquete | 3 732 B (`lambda_function.py` + `dynamodb_repo.py`) |
-| API Gateway | HTTP API `u4-api`, id `rkamr9kuq5` |
-| URL base | `https://rkamr9kuq5.execute-api.us-east-1.amazonaws.com/` |
-| Rutas | `GET /api/health`, `GET /api/vehicle/status`, `GET /api/vehicle/history` y `OPTIONS` |
-| JWT | `JWT_SECRET_KEY` en variable de entorno de la Lambda |
-
-El secreto JWT se generó aleatorio, se pasó solo como variable de entorno al
-ejecutar `deploy_api.py` y quedó guardado en la configuración de la Lambda. No
-se imprimió, no se escribió en el repositorio y no se creó `codigo/.env`.
-
-### 7.1 Pruebas contra la nube
-
-| Prueba | Resultado |
-|---|---|
-| `GET /api/health` sin datos | 200, `status=degraded`, `cloud=ok`, `db=ok`, `mqtt=down` |
-| `GET /api/vehicle/status` sin token | 401, “Falta el token de sesion.” |
-| `GET /api/vehicle/status` con token inválido | 401, “Token invalido: token ilegible.” |
-| `GET /api/vehicle/status` con JWT y tabla vacía | 200, `source=none`, `offline=true` |
-| `GET /api/health` con dato fresco | 200, `status=ok`, `mqtt=ok` |
-| `GET /api/vehicle/status` con JWT y datos | 200, `source=dynamodb`, `rpm=1850`, `speed=62`, `temperature=87`, `voltage=13.8`, `capabilities.fuel=false` |
-| `GET /api/vehicle/history?limit=3` con JWT | 200, lista con el item más reciente primero |
-| Limpieza | item sintético borrado; `u4_telemetry` en 0 items |
-
-Para la prueba con datos se publicó un item sintético por `iot-data`, se
-consultó la API y luego se borró. El token de prueba se generó en memoria a
-partir del secreto leído de la configuración de la Lambda; ni el secreto ni el
-token se guardaron en archivos.
-
-Evidencia: `evidencias/aws/20261201_m4c_deploy_api.log` y
-`evidencias/aws/20261201_m4c_pruebas_api.log`.
-
-## 8. M4d — Prueba de la app en emulador (01-12-2026)
-
-| Ítem | Valor |
-|---|---|
-| AVD | `Medium_Phone` (Android 37.1, x86_64) |
-| Emulador | `emulator-5554`, headless, GPU `swiftshader_indirect` |
-| APK | `app-debug.apk`, 68 975 500 B |
-| Instalación | `adb install -r` → `Success` |
-| Paquete | `com.example.u4` (`versionName 1.0`) |
-| Etiqueta | `U4` |
-| Actividad | `com.example.u4/com.example.eva2.MainActivity` |
-| Arranque | `COLD`, `TotalTime 7 481 ms` |
-| Logcat | sin `FATAL EXCEPTION` ni errores de la app |
-
-La app abrió en la pantalla de login con el logo U4 y los campos RUT y
-contraseña. Captura: `evidencias/android/20261201_m4d_login.png`.
-
-Evidencias: `evidencias/android/20261201_m4d_emulator.log`,
-`..._m4d_install_apk.log`, `..._m4d_launch.log` y `..._m4d_logcat.txt`.
-
-## 9. 4C-1 — Usuarios, registro/login y throttling (01-12-2026)
-
-| Recurso | Valor |
-|---|---|
-| Tabla | `u4_users`, clave `rut` (String), `PAY_PER_REQUEST` |
-| Atributos | `nombre`, `password_hash`, `salt`, `iterations`, `created_at` |
-| Hash | PBKDF2-HMAC-SHA256, sal de 16 B, 600 000 iteraciones |
-| JWT | HS256, 12 h, `iss=u4-api`, `sub=rut` |
-| Rutas | `POST /api/register`, `POST /api/login` |
-| Throttling | login 2 req/s (burst 5); registro 1 req/s (burst 3) |
-| Paquete Lambda | 6 455 B (`lambda_function.py`, `dynamodb_repo.py`, `users_repo.py`) |
-
-El RUT se normaliza sin puntos ni guion y con DV en mayúscula. La contraseña
-nunca se guarda ni se devuelve en claro; la respuesta pública solo incluye
-`id`, `nombre` y `rut`.
-
-### 9.1 Pruebas locales y contra la nube
-
-| Prueba | Resultado |
-|---|---|
-| Registro válido | 201, usuario en `u4_users` con hash y sal |
-| Registro duplicado | 409, “Este RUT ya está registrado.” |
-| RUT inválido | 400 |
-| Contraseña corta | 400 |
-| Login con contraseña incorrecta | 401 |
-| Login válido | 200 con `token` y `access_token` iguales |
-| Status con token del login | 200, `source=none` con tabla vacía |
-| History con token del login | 200, lista vacía |
-| Token alterado | 401, “firma invalida” |
-| Throttling | 60 logins simultáneos → 51×401 y **9×429** |
-| Limpieza | usuario de prueba borrado; `u4_users` sin el RUT de prueba |
-
-Las pruebas locales usan un repositorio falso y no tocan AWS:
-`codigo/aws/test_api_lambda.py`. Las pruebas de nube generan el token con el
-login real, lo usan en `Authorization: Bearer` y lo redactan en la evidencia.
-
-Evidencias: `evidencias/aws/20261201_4c1_crear_tabla_usuarios.log`,
-`..._4c1_deploy_api.log`, `..._4c1_test_api_lambda.log` y
-`..._4c1_pruebas_api.log`.
-
-## 10. 4C-2 — URL base y prueba desde la app (01-12-2026)
-
-| Ítem | Valor |
-|---|---|
-| URL por defecto | `https://rkamr9kuq5.execute-api.us-east-1.amazonaws.com/` |
-| Cambio | `SessionStore.DEFAULT_BASE_URL`, ejemplo de ajustes y mensajes de salud |
-| Build | `assembleDebug` → `BUILD SUCCESSFUL` |
-| Instalación | `adb install -r` → `Success` |
-| Registro desde la app | usuario `201234565` creado en `u4_users` (PBKDF2, sin password en claro) |
-| Login desde la app | 200; JWT guardado en `u4_session` y pantalla de monitoreo abierta |
-| Monitoreo sin datos | `SIN_CONEXIÓN`, `source=none` |
-| Monitoreo con dato sintético | `EN VIVO`, `source=dynamodb`, 1850 RPM, 62 km/h, 87 °C, 13.8 V |
-| PID no soportado | combustible `N/D` |
-| Limpieza | `u4_telemetry` y `u4_users` en 0 items |
-
-El AVD `Medium_Phone` es una imagen `user` sin root y su resolución DNS no
-funcionó. Para la prueba se usó un proxy CONNECT local en el host
-(`10.0.2.2:8888`): la app resolvió el nombre a través del host y el túnel
-mantuvo TLS de extremo a extremo. No se modificó la app ni se instaló una CA;
-el proxy se retiró al terminar y la configuración de red del emulador quedó sin
-proxy.
-
-Evidencias: `evidencias/android/20261201_4c2_*.png`, `..._4c2_gradle_assembleDebug.log`,
-`..._4c2_install_apk.log`, `..._4c2_proxy.log`, `..._4c2_logcat.txt` y
-`evidencias/aws/20261201_4c2_*.log`.
-
-## 11. 4D — Alertas sonora y visual (01-12-2026)
-
-| Ítem | Valor |
-|---|---|
-| Canal | `u4_alerts`, importancia HIGH, sonido del sistema y patrón `[0, 500, 200, 500]` |
-| Sonido | `RingtoneManager` reproduce el tono de notificación por defecto |
-| Vibración | 500 ms con `VibrationEffect` |
-| Notificación | Título y detalle del umbral; se abre como *heads-up* |
-| Aviso visual | Banner rojo dentro de la app con botón **Cerrar** |
-| Umbrales | temperatura > 90 °C y combustible < 20 % |
-| Antirrebote | una alerta cada 60 s; el modo demo usa `force = true` |
-| Modo demo | fuerza `capabilities.temperature` o `fuel` para probar aunque el PID sea `N/D` |
-| Build | `assembleDebug` → `BUILD SUCCESSFUL` |
-| Instalación | `adb install -r` → `Success` |
-
-### 11.1 Pruebas en el emulador
-
-| Prueba | Resultado |
-|---|---|
-| Temperatura 95 °C | banner “Umbral superado: temperatura 95 °C”, notificación y sonido |
-| Combustible 15 % | banner “Umbral superado: combustible 15 %”, notificación y sonido |
-| Botón **Probar alerta** | banner de prueba, notificación “Prueba de alerta U4” y sonido |
-| Sonido en logcat | 3 × `U4Alert: sonido de alerta reproducido` |
-| Canal en `dumpsys notification` | importancia 4, sonido `notification_sound`, vibración activa |
-| Permiso de notificaciones | concedido desde la app |
-
-La vibración no se puede capturar en una imagen; se verificó en el canal de
-notificación (`mVibrationEnabled=true`) y en la llamada directa a `Vibrator`.
-Después de las pruebas se borró el usuario `201234565`, se limpiaron
-`u4_telemetry` y `u4_users` (0 items), se limpió el estado de la app y se retiró
-el proxy.
-
-Evidencias: `evidencias/android/20261201_4d_gradle_assembleDebug.log`,
-`..._4d_alerta_temp.png`, `..._4d_notificacion.png`,
-`..._4d_alerta_combustible.png`, `..._4d_alerta_prueba.png`,
-`..._4d_logcat.txt`, `..._4d_proxy.log` y `evidencias/aws/20261201_4d_limpieza.log`.
-
-## 12. 4E — Prueba con el vehículo real y datos antiguos (01-12-2026)
-
-| Ítem | Valor |
-|---|---|
-| Vehículo | encendido, ELM327 en OBD-II, `ELM327 v1.5` confirmado |
-| ESP32 | `COM8`, firmware `1.6.0-u4`, WiFi y MQTT conectados |
-| Telemetría | secuencias 4 a 19, una cada 10 s |
-| RPM reales | 1077 a 1227 RPM en ralentí |
-| Temperatura | subió de 45 °C a 64 °C |
-| Voltaje | 13.9 a 14.1 V |
-| Velocidad | 0 km/h (auto detenido) |
-| Combustible | `N/D` (PID no soportado por el vehículo) |
+| Adaptador | `ELM327 v1.5` confirmado por el ESP32 |
+| Telemetría | Secuencias 4 a 19, una cada 10 s |
+| RPM | 1077–1227 rpm en ralentí |
+| Temperatura | 45 → 64 °C |
+| Voltaje | 13.9–14.1 V |
+| Velocidad | 0 km/h |
+| Combustible | `N/D` |
 | App | `EN VIVO`, `source=dynamodb`, estado `CONECTADO` |
 | Historial | 18 muestras y gráfico de temperatura |
-| Auto apagado | último dato 04:35:53; la app pasa a `SIN CONEXIÓN` |
 
-### 12.1 Corrección del estado offline
+**Problema detectado y corregido**
 
-La primera versión de `to_api_status` devolvía `offline: false` para cualquier
-item de DynamoDB. Con el auto apagado, la app seguía mostrando `EN VIVO` con
-datos de varios minutos antes.
-
-- El backend ahora marca `offline` cuando el `ts` tiene más de 60 s
+- El backend marcaba `offline: false` para cualquier dato de DynamoDB, así que
+  con el auto apagado la app seguía en `EN VIVO` con datos viejos.
+- Ahora `offline` se activa cuando el `ts` tiene más de 60 s
   (`STALE_AFTER_MS`); la telemetría llega cada 10 s.
-- La app usa `data.timestamp` como “Última actualización” en vez de la hora del
+- La app usa `data.timestamp` como “Última actualización”, no la hora del
   sondeo.
-- `deploy_api.py` conserva el `JWT_SECRET_KEY` ya configurado cuando no existe
-  `codigo/.env`, para no sobrescribirlo con una cadena vacía.
-- El secreto se regeneró y quedó solo en la variable de entorno de la Lambda;
-  no se imprimió ni se versionó. Los tokens anteriores dejaron de ser válidos.
+- `deploy_api.py` conserva el `JWT_SECRET_KEY` existente si no encuentra
+  `codigo/.env`, para no borrarlo en un despliegue.
+- El secreto se regeneró y quedó solo en la variable de entorno de la Lambda.
 
-| Prueba | Resultado |
+**Resultado con el auto apagado:** `SIN CONEXIÓN`, última actualización
+`04:35:53` y últimas lecturas retenidas.
+
+**Limpieza:** 18 items borrados de `u4_telemetry`, usuario de prueba eliminado,
+app sin datos y proxy retirado.
+
+**Evidencia:** `evidencias/android/20261201_4e_*` y
+`evidencias/aws/20261201_4e_*`.
+
+---
+
+## 11. ETAPA 8 — Informe, video y cierre
+
+**Estado:** en curso.
+
+### 11.1 Informe (máximo 25 páginas)
+
+| Sección | Qué falta | Fuente |
+|---|---|---|
+| I. Introducción | Redactar (máximo 1 página) | Etapas 0 a 7 |
+| II. Objetivos | Redactar objetivo general y específicos | Ficha académica |
+| III. Microcontrolador, sensores y actuadores | Redactar y agregar esquema de conexión | Etapas 1, 2, 5 y 7 |
+| IV. Antenas inalámbricas | Redactar selección, integración, programación y seguridad | Etapas 1, 3 y 5 |
+| V. Aplicación móvil e IoT | Redactar requisitos, diseño, integración, pruebas y escalabilidad | Etapas 5, 6 y 7 |
+| VI. Análisis de entornos posibles | **Desarrollar**: al menos 3 entornos, factibilidad técnica y económica, estándares OT, limitaciones, pruebas y recomendaciones | Nuevo |
+| Conclusiones | Redactar (mínimo 1 página) | Cierre |
+| Referencias | Citar en APA | Bibliografía |
+
+**Requisitos formales:** carta, márgenes 2,5 cm, Arial o Calibri 11,
+justificado, interlineado sencillo, títulos 14 y subtítulos 12 en negrita.
+
+**Pendiente académico importante:** la plantilla pide un **link de GitHub con el
+código de la app**. El repositorio es local y sin remoto; hay que decidir si se
+publica o se justifica la entrega del código adjunto.
+
+### 11.2 Video (máximo 10 minutos)
+
+Guion sugerido:
+
+1. Presentación del problema y del vehículo.
+2. Hardware: ESP32, ELM327 y conexión OBD-II.
+3. Lectura OBD en vivo y publicación MQTT/TLS.
+4. AWS: IoT Core, regla, DynamoDB, Lambda y API.
+5. App: registro, login, monitoreo e historial.
+6. Alertas: temperatura y combustible.
+7. Cierre: limitaciones y mejoras.
+
+### 11.3 Recursos de la Unidad 3
+
+- Exportar una copia local de `eva3_telemetry` antes de eliminarla.
+- La eliminación de los recursos `eva3` se hace solo con autorización y después
+  de validar U4.
+
+---
+
+## 12. Trazabilidad de criterios
+
+| Criterio | Dónde se demuestra | Etapa | Sección del informe |
+|---|---|---|---|
+| 4.1.1 Microcontrolador, sensores y actuadores | Lecturas OBD reales, firmware, alertas en el teléfono | 1, 2, 5, 7 | III |
+| 4.1.2 Antenas inalámbricas | Bluetooth Classic con ELM327, WiFi + MQTT/TLS, certificados X.509 | 1, 3, 5 | IV |
+| 4.1.3 Entornos IoT y estándares OT | Análisis de entornos y factibilidad | 8 | VI |
+| 4.1.4 Aplicación móvil IoT | App Android, registro/login, monitoreo, historial y alertas | 5, 6, 7 | V |
+
+---
+
+## 13. Evidencias
+
+| Carpeta | Contenido |
 |---|---|
-| `test_api_lambda.py` | todas las comprobaciones pasan, incluida la marca de dato antiguo |
-| Historial desde la app | 200 con 18 muestras y gráfico |
-| Auto apagado | `offline: true`, banner `SIN CONEXIÓN`, última actualización 04:35:53 |
-| Limpieza | 18 items borrados de `u4_telemetry`; usuario de prueba eliminado |
+| `evidencias/aws/` | Tablas, thing, política, regla, Lambda, API, usuarios, pruebas y limpieza |
+| `evidencias/esp32/` | Compilación, upload, monitor serie y validador |
+| `evidencias/android/` | Emulador, capturas de registro/login/monitoreo, alertas y prueba real |
+| `evidencias/obd/` | Capturas del vehículo (si existen) |
 
-Evidencias: `evidencias/android/20261201_4e_monitoreo_vivo.png`,
-`..._4e_monitoreo_vivo2.png`, `..._4e_historial_vivo.png`,
-`..._4e_monitoreo_auto_apagado.png`, `..._4e_monitoreo_offline.png`,
-`..._4e_gradle_assembleDebug.log`, `..._4e_logcat.txt`, `..._4e_proxy.log` y
-`evidencias/aws/20261201_4e_test_api_lambda.log`, `..._4e_deploy_api.log`,
-`..._4e_prueba_historial.log`, `..._4e_limpieza.log`.
+El árbol completo está en `docs/BITACORA_TECNICA.md`, sección 14.
 
-## 13. Pendiente después de 4E
+---
 
-1. Exportar una copia local de la tabla de la Unidad 3 antes de eliminarla. La
-   eliminación de recursos antiguos se hace solo con autorización y después de
-   validar U4.
-2. Completar informe, video y documentación final.
+## 14. Commits
 
-## 14. Evidencias
+| Commit | Contenido |
+|---|---|
+| `c8650a7` | Copia inicial del entregable sin secretos |
+| `14c0258` | Registro M2 con evidencia de compilación y pruebas |
+| `d8da9c8` | Renombra firmware y validador a U4 |
+| `ddcab8a` | Renombra infraestructura AWS y Lambda a U4 |
+| `c11cab3` | Renombra app Android y cambia `applicationId` a `com.example.u4` |
+| `572667b` | Actualiza documentación y evidencia de M3 |
+| `25abbf4` | Recursos AWS de M4a y certificado real del ESP32 |
+| `3298f2a` | Publicación sintética y build de M4b |
+| `1c3ba01` | Publicación real del ESP32 por MQTT |
+| `be2fe01` | Lambda y API `u4-api` con endpoints validados |
+| `b223d36` | App U4 validada en emulador |
+| `1745205` | Registro/login con `u4_users`, JWT y throttling |
+| `f6149df` | URL de API Gateway y prueba de registro, login y monitoreo |
+| `102788c` | Alertas sonora y visual |
+| `a0ff4e3` | Telemetría real y estado offline por antigüedad |
 
-```
-evidencias/
-├─ android/
-│  ├─ 20261201_gradle_assembleDebug_u4.log
-│  ├─ 20261201_m4d_emulator.log
-│  ├─ 20261201_m4d_emulator_err.log
-│  ├─ 20261201_m4d_install_apk.log
-│  ├─ 20261201_m4d_launch.log
-│  ├─ 20261201_m4d_logcat.txt
-│  ├─ 20261201_m4d_login.png
-│  ├─ 20261201_4c2_gradle_assembleDebug.log
-│  ├─ 20261201_4c2_install_apk.log
-│  ├─ 20261201_4c2_emulator.log
-│  ├─ 20261201_4c2_emulator_err.log
-│  ├─ 20261201_4c2_proxy.log
-│  ├─ 20261201_4c2_login_con_api.png
-│  ├─ 20261201_4c2_register_filled.png
-│  ├─ 20261201_4c2_after_register.png
-│  ├─ 20261201_4c2_login_filled.png
-│  ├─ 20261201_4c2_after_login.png
-│  ├─ 20261201_4c2_monitoring.png
-│  ├─ 20261201_4c2_monitoring_datos.png
-│  ├─ 20261201_4c2_logcat.txt
-│  ├─ 20261201_4d_gradle_assembleDebug.log
-│  ├─ 20261201_4d_proxy.log
-│  ├─ 20261201_4d_alerta_temp.png
-│  ├─ 20261201_4d_notificacion.png
-│  ├─ 20261201_4d_alerta_combustible.png
-│  ├─ 20261201_4d_alerta_prueba.png
-│  ├─ 20261201_4d_logcat.txt
-│  ├─ 20261201_4e_gradle_assembleDebug.log
-│  ├─ 20261201_4e_proxy.log
-│  ├─ 20261201_4e_monitoreo_vivo.png
-│  ├─ 20261201_4e_monitoreo_vivo2.png
-│  ├─ 20261201_4e_historial_vivo.png
-│  ├─ 20261201_4e_monitoreo_auto_apagado.png
-│  ├─ 20261201_4e_monitoreo_offline.png
-│  └─ 20261201_4e_logcat.txt
-├─ aws/
-│  ├─ 20261201_test_api_lambda_u4.log
-│  ├─ 20261201_policy_template_u4.log
-│  ├─ 20261201_m4a_crear_tabla_u4.log
-│  ├─ 20261201_m4a_crear_thing_cert_u4.log
-│  ├─ 20261201_m4a_crear_regla_u4.log
-│  ├─ 20261201_m4a_verificacion.log
-│  ├─ 20261201_m4a_certs_verificacion.log
-│  ├─ 20261201_m4a_cert_key_match.log
-│  ├─ 20261201_m4b_publicacion_sintetica.log
-│  ├─ 20261201_m4b_tabla_limpia.log
-│  ├─ 20261201_m4b_esp32_x_verificacion.log
-│  ├─ 20261201_m4c_deploy_api.log
-│  ├─ 20261201_m4c_pruebas_api.log
-│  ├─ 20261201_4c1_crear_tabla_usuarios.log
-│  ├─ 20261201_4c1_deploy_api.log
-│  ├─ 20261201_4c1_test_api_lambda.log
-│  ├─ 20261201_4c1_pruebas_api.log
-│  ├─ 20261201_4c2_usuario_app.log
-│  ├─ 20261201_4c2_publicacion_demo.log
-│  ├─ 20261201_4c2_limpieza.log
-│  ├─ 20261201_4d_limpieza.log
-│  ├─ 20261201_4e_test_api_lambda.log
-│  ├─ 20261201_4e_deploy_api.log
-│  ├─ 20261201_4e_prueba_historial.log
-│  └─ 20261201_4e_limpieza.log
-└─ esp32/
-   ├─ 20261201_pio_stage3_u4.log
-   ├─ 20261201_m4b_pio_stage3.log
-   ├─ 20261201_m4b_upload.log
-   ├─ 20261201_m4b_monitor_x.log
-   └─ 20261201_validate_telemetry_selftest_u4.log
-```
+Repositorio local en `UNIDAD 4/Entregables`, rama `main`, sin remoto.
 
-## 15. Commits
+---
 
-M3:
+## 15. Próximos pasos
 
-- `d8da9c8` firmware y validador.
-- `ddcab8a` infraestructura AWS y Lambda.
-- `c11cab3` app Android.
-- `572667b` documentación y evidencia.
-
-M4 y 4C/4D:
-
-- `25abbf4` recursos AWS de M4a y certificado real del ESP32.
-- `3298f2a` publicación sintética y build de M4b.
-- `1c3ba01` publicación real del ESP32 por MQTT.
-- `be2fe01` Lambda y API `u4-api`.
-- `b223d36` prueba de la app U4 en emulador.
-- `1745205` registro/login con `u4_users`, JWT y throttling.
-- `f6149df` URL de API Gateway y prueba de registro, login y monitoreo.
-- `102788c` alertas sonora y visual.
-- Commit de 4E: prueba con el vehículo real, estado offline por antigüedad y
-  conservación del secreto JWT en los despliegues.
+1. Revisar la rúbrica y convertir sus indicadores en una lista de verificación.
+2. Redactar el informe empezando por III, IV y V, que ya tienen material.
+3. Desarrollar el análisis de entornos (VI): al menos 3 contextos, factibilidad
+   técnica y económica, estándares OT, limitaciones y recomendaciones.
+4. Resolver el link de GitHub que pide la plantilla.
+5. Grabar el video de máximo 10 minutos.
+6. Exportar la tabla de la Unidad 3 y pedir autorización para eliminar sus
+   recursos.
+7. Revisar formato, extensión y referencias APA antes de entregar.
