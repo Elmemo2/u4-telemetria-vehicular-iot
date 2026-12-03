@@ -38,3 +38,8 @@ build/
 # Sistema
 .DS_Store
 Thumbs.db
+
+# Videos y material de analisis local (se entregan por enlace)
+video/
+evidencias/video/
+.vscode/
