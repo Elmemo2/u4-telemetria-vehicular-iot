@@ -2,7 +2,7 @@
 
 > Registro detallado de los hitos M1 a 4E: estructura, copia, renombrado,
 > recursos AWS, API, app, alertas y pruebas. El seguimiento académico por
-> etapas está en `PROGRESO.md`.
+> etapas está en `PROGRESO.txt`.
 
 ---
 
@@ -49,8 +49,8 @@ Entregables/
 ├─ evidencias/{aws,esp32,android,obd}
 ├─ informe/{referencia}      (referencia ignorada por Git)
 ├─ video/
-├─ README.md
-├─ PROGRESO.md
+├─ README.txt
+├─ PROGRESO.txt
 └─ .gitignore
 ```
 
@@ -58,7 +58,7 @@ Decisiones asociadas:
 
 - Validador en `codigo/tools/` junto a `models.py`.
 - `secrets.h` y certificados se crean localmente y no se versionan.
-- `docs/` parte de `AWS_PASO_A_PASO.md` y `PRUEBAS.md`.
+- `docs/` parte de `AWS_PASO_A_PASO.txt` y `PRUEBAS.txt`.
 - `informe/` y `video/` se crean vacíos; la documentación del profesor va en
   `informe/referencia/`, ignorada por Git.
 
@@ -71,8 +71,8 @@ Se copió solo lo que usa el flujo actual:
 - `codigo/esp32` sin `secrets.h`, `.pio/` ni certificados.
 - `codigo/aws` + `lambda/api/dynamodb_repo.py`.
 - `codigo/tools`: `validate_telemetry.py` + `models.py`.
-- `docs/AWS_PASO_A_PASO.md` y `docs/PRUEBAS.md`.
-- `PROGRESO.md`.
+- `docs/AWS_PASO_A_PASO.txt` y `docs/PRUEBAS.txt`.
+- `PROGRESO.txt`.
 
 No se copió el código legado de Raspberry/Flask, los scripts de despliegue de
 la Unidad 3, el plan de la Unidad 3, el material de video de la Unidad 3, `.git`,
@@ -154,8 +154,8 @@ creador de la tabla; la política y el certificado del ESP32 los crea
 
 ### 4.4 Documentación
 
-- `README.md`, `codigo/aws/README.md`, `codigo/esp32/README.md`,
-  `docs/AWS_PASO_A_PASO.md` y `docs/PRUEBAS.md` reescritos con nombres U4.
+- `README.txt`, `codigo/aws/README.txt`, `codigo/esp32/README.txt`,
+  `docs/AWS_PASO_A_PASO.txt` y `docs/PRUEBAS.txt` reescritos con nombres U4.
 - Las referencias a la entrega anterior dicen explícitamente "Unidad 3".
 
 ### 4.5 Verificación M3

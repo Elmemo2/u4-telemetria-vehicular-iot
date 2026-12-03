@@ -1,9 +1,13 @@
 # Informe de la Unidad 4
 
-El informe se escribe en Markdown y se convierte a DOCX sobre la plantilla
+El informe se escribe en texto plano y se convierte a DOCX sobre la plantilla
 oficial de INACAP.
 
-- `src/` — capítulos en Markdown (`01_intro.md` … `06_cierre.md`).
+> El DOCX y el PDF finales ya están generados y con la portada completa. Si se
+> reconstruye el documento desde `src/`, la portada vuelve a quedar con los
+> campos pendientes.
+
+- `src/` — capítulos en texto plano (`01_intro.txt` a `06_cierre.txt`).
 - `img/` — figuras y capturas usadas en el documento.
 - `referencia/` — plantilla, guía y rúbrica del profesor (no se versiona).
 - `tools/build_informe.py` — genera `TI3042_U4_Informe.docx`.

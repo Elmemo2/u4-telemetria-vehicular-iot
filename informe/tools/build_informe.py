@@ -227,7 +227,7 @@ def split_cover_title(doc, line1, line2):
 def collect_h1():
     """Lista los títulos de nivel 1 en el orden en que se insertan."""
     entries = []
-    for path in sorted(SRC.glob("*.md")):
+    for path in sorted(SRC.glob("*.txt")):
         for line in path.read_text(encoding="utf-8").splitlines():
             stripped = line.strip()
             if stripped.startswith("# "):
@@ -623,7 +623,7 @@ def build():
     in_references = False
     first_heading = True
 
-    for path in sorted(SRC.glob("*.md")):
+    for path in sorted(SRC.glob("*.txt")):
         lines = path.read_text(encoding="utf-8").splitlines()
         i = 0
         while i < len(lines):

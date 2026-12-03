@@ -12,7 +12,7 @@ en pantalla.
 ## Enlaces
 
 - Repositorio: https://github.com/Elmemo2/u4-telemetria-vehicular-iot
-- Video demostrativo: `[Completar enlace del video]` (el archivo se entrega en `video/`)
+- Video demostrativo: https://youtu.be/FjNfO6Opl2E («Introducción al proyecto IoT») y https://youtu.be/WsUKmpr6wH0 («Evidencia y pruebas finales»)
 
 ## Estructura
 
@@ -27,7 +27,7 @@ docs/               documentación técnica de la Unidad 4
 evidencias/         capturas y logs de las pruebas
 informe/            informe final (informe/referencia/ no se versiona)
 video/              material del video
-PROGRESO.md         bitácora por etapas con evidencia
+PROGRESO.txt         bitácora por etapas con evidencia
 ```
 
 ## Requisitos

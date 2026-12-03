@@ -1,0 +1,15 @@
+ENLACES DE ENTREGA - UNIDAD 4 (TI3042)
+Sistema de telemetría vehicular IoT con ESP32 y AWS
+
+Repositorio del proyecto (código de la app, firmware y documentación):
+https://github.com/Elmemo2/u4-telemetria-vehicular-iot
+
+Video demostrativo - Parte 1: Introducción al proyecto IoT
+https://youtu.be/FjNfO6Opl2E
+
+Video demostrativo - Parte 2: Evidencia y pruebas finales
+https://youtu.be/WsUKmpr6wH0
+
+Informe:
+informe/TI3042_U4_Informe.docx
+informe/TI3042_U4_Informe.pdf

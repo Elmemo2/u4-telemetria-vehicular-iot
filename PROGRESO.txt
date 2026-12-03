@@ -6,8 +6,8 @@ Android.
 > Este documento es la **bitácora académica por etapas**. Registra qué se
 > buscaba en cada etapa, qué se hizo, qué resultó y con qué evidencia se
 > demuestra. El detalle técnico de los hitos de migración a U4 está en
-> [`docs/BITACORA_TECNICA.md`](docs/BITACORA_TECNICA.md) y las etapas base
-> completas en [`docs/ETAPAS_BASE.md`](docs/ETAPAS_BASE.md).
+> [`docs/BITACORA_TECNICA.txt`](docs/BITACORA_TECNICA.txt) y las etapas base
+> completas en [`docs/ETAPAS_BASE.txt`](docs/ETAPAS_BASE.txt).
 
 ---
 
@@ -37,14 +37,14 @@ Android.
 
 | Documento | Para qué sirve |
 |---|---|
-| `PROGRESO.md` | Este documento: seguimiento académico por etapas |
-| `docs/ETAPAS_BASE.md` | Registro histórico completo de las etapas 0 a 4 |
-| `docs/BITACORA_TECNICA.md` | Detalle técnico de M1 a 4E, evidencias y commits |
-| `docs/PRUEBAS.md` | Matriz de pruebas y resultados |
-| `docs/AWS_PASO_A_PASO.md` | Reproducción de la infraestructura AWS |
+| `PROGRESO.txt` | Este documento: seguimiento académico por etapas |
+| `docs/ETAPAS_BASE.txt` | Registro histórico completo de las etapas 0 a 4 |
+| `docs/BITACORA_TECNICA.txt` | Detalle técnico de M1 a 4E, evidencias y commits |
+| `docs/PRUEBAS.txt` | Matriz de pruebas y resultados |
+| `docs/AWS_PASO_A_PASO.txt` | Reproducción de la infraestructura AWS |
 | `informe/referencia/` | Guía, plantilla y rúbrica del profesor |
 | `informe/` | Informe final en DOCX y PDF |
-| `video/` | Video demostrativo (pendiente) |
+| `video/` | Video demostrativo (dos partes; enlaces en el informe) |
 
 ---
 
@@ -60,11 +60,11 @@ Android.
 | 5 | Migrar a U4, usuarios, login y app contra la API | Cerrada |
 | 6 | Alertas sonora, visual y de notificación | Cerrada |
 | 7 | Prueba con el vehículo real y robustez offline | Cerrada |
-| 8 | Informe de factibilidad, video y cierre | **En curso** (informe listo) |
+| 8 | Informe de factibilidad, video y cierre | Cerrada |
 
-La implementación y las pruebas técnicas están terminadas y el informe está
-generado. Lo que falta es el **video** y la decisión sobre los recursos de la
-Unidad 3.
+La implementación, las pruebas y el informe están terminados. El video se
+publicó en dos partes y la entrega queda cerrada; solo resta decidir si se
+eliminan los recursos de la Unidad 3.
 
 ---
 
@@ -122,7 +122,7 @@ límites y decidir la arquitectura de la Unidad 4.
 - Mantener el contrato JSON y la cadena canónica de la HMAC.
 - Usar el teléfono como actuador (sonido, vibración y aviso visual).
 
-**Evidencia:** `docs/ETAPAS_BASE.md`, sección ETAPA 0.
+**Evidencia:** `docs/ETAPAS_BASE.txt`, sección ETAPA 0.
 
 ---
 
@@ -155,7 +155,7 @@ ELM327, sin depender de la Raspberry.
   reiniciar.
 - Intentos de PIN innecesarios: este clon abre SPP sin autenticación.
 
-**Evidencia:** `docs/ETAPAS_BASE.md`, sección ETAPA 1; capturas del monitor
+**Evidencia:** `docs/ETAPAS_BASE.txt`, sección ETAPA 1; capturas del monitor
 serie en `evidencias/esp32/`.
 
 ---
@@ -182,7 +182,7 @@ validador, compilación y prueba real).
 **Deuda detectada:** el historial de la app todavía no muestra `N/D` para PIDs no
 soportados; se arrastra a la etapa 5.
 
-**Evidencia:** `docs/ETAPAS_BASE.md`, sección ETAPA 2;
+**Evidencia:** `docs/ETAPAS_BASE.txt`, sección ETAPA 2;
 `evidencias/esp32/20261201_validate_telemetry_selftest_u4.log`.
 
 ---
@@ -204,7 +204,7 @@ certificado X.509.
 - Reconexión automática tras cortar el WiFi, sin reiniciar el ESP32.
 - Heap con OBD + MQTT: 70 044 B antes del handshake y 26 636 B después.
 
-**Evidencia:** `docs/ETAPAS_BASE.md`, sección ETAPA 3;
+**Evidencia:** `docs/ETAPAS_BASE.txt`, sección ETAPA 3;
 `evidencias/esp32/20261201_m4b_monitor_x.log`.
 
 ---
@@ -236,7 +236,7 @@ ESP32 --MQTT/TLS 8883--> AWS IoT Core --regla SQL--> DynamoDB
 - Login/registro en AWS (la app solo tenía Flask).
 - Cambiar la URL base de la app al API Gateway.
 
-**Evidencia:** `docs/ETAPAS_BASE.md`, sección ETAPA 4.
+**Evidencia:** `docs/ETAPAS_BASE.txt`, sección ETAPA 4.
 
 ---
 
@@ -386,14 +386,14 @@ app sin datos y proxy retirado.
 
 ## 11. ETAPA 8 — Informe, video y cierre
 
-**Estado:** informe terminado; video pendiente.
+**Estado:** cerrada.
 
 ### 11.1 Informe (máximo 25 páginas)
 
-El informe se redactó en Markdown (`informe/src/`) y se genera en DOCX sobre la
+El informe se redactó en texto plano (`informe/src/`) y se genera en DOCX sobre la
 plantilla oficial con `informe/tools/build_informe.py`. El resultado es
 `informe/TI3042_U4_Informe.docx` (25 páginas), con portada institucional, índice,
-nueve tablas, cuatro figuras, referencias en APA y anexo de correcciones.
+diecisiete tablas, cuatro figuras, referencias en APA y anexo de correcciones.
 
 | Sección | Estado |
 |---|---|
@@ -429,8 +429,10 @@ Guion sugerido:
 6. Alertas: temperatura y combustible.
 7. Cierre: limitaciones y mejoras.
 
-El video se entrega en `video/`; el enlace público queda pendiente y el informe
-lo marca como «[Completar enlace del video]».
+El video se publicó en dos partes y el informe cita ambos enlaces en la sección VI.5:
+
+- «Introducción al proyecto IoT»: https://youtu.be/FjNfO6Opl2E
+- «Evidencia y pruebas finales»: https://youtu.be/WsUKmpr6wH0
 
 ### 11.3 Recursos de la Unidad 3
 
@@ -460,7 +462,7 @@ lo marca como «[Completar enlace del video]».
 | `evidencias/android/` | Emulador, capturas de registro/login/monitoreo, alertas y prueba real |
 | `evidencias/obd/` | Capturas del vehículo (si existen) |
 
-El árbol completo está en `docs/BITACORA_TECNICA.md`, sección 14.
+El árbol completo está en `docs/BITACORA_TECNICA.txt`, sección 14.
 
 ---
 
@@ -495,7 +497,7 @@ Repositorio local en `UNIDAD 4/Entregables`, rama `main`, sin remoto.
 3. Desarrollar el análisis de entornos (VI): al menos 3 contextos, factibilidad
    técnica y económica, estándares OT, limitaciones y recomendaciones.
 4. Resolver el link de GitHub que pide la plantilla.
-5. Grabar el video de máximo 10 minutos.
+5. Video publicado en dos partes y enlazado en el informe.
 6. Exportar la tabla de la Unidad 3 y pedir autorización para eliminar sus
    recursos.
 7. Revisar formato, extensión y referencias APA antes de entregar.

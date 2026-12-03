@@ -16,7 +16,7 @@ El proyecto también evidenció sus límites. La cobertura de PIDs depende del f
 
 Como trabajo futuro se propone implementar notificaciones push, actualización OTA, geocercas con GPS, un tablero de flota y un plan formal de respuesta a incidentes. También corresponde profundizar el cumplimiento de ISO/IEC 62443 y de la Ley 21.719 antes de comercializar la solución, y validar el comportamiento en una flota real durante un período que permita medir disponibilidad, latencia y ahorro.
 
-En síntesis, la Unidad 4 no solo corrigió el prototipo heredado: demostró que una solución académica, construida con hardware accesible y servicios en la nube, puede sostener un análisis de factibilidad serio y servir de base para una implementación industrial.
+La Unidad 4 corrigió el prototipo heredado y demostró que una solución académica, construida con hardware accesible y servicios en la nube, puede sostener un análisis de factibilidad serio y servir de base para una implementación industrial.
 
 # Referencias bibliográficas
 
@@ -80,7 +80,7 @@ La retroalimentación de la Unidad 3 señaló problemas de arquitectura, de comp
 
 | Ámbito | Problema en la Unidad 3 | Corrección en la Unidad 4 | Evidencia |
 |---|---|---|---|
-| Arquitectura | La Raspberry era pasarela, almacén y API; un solo equipo detenía el flujo | Regla IoT a DynamoDB y API en Lambda; sin servidor propio | `docs/AWS_PASO_A_PASO.md` |
+| Arquitectura | La Raspberry era pasarela, almacén y API; un solo equipo detenía el flujo | Regla IoT a DynamoDB y API en Lambda; sin servidor propio | `docs/AWS_PASO_A_PASO.txt` |
 | Firmware | Al apagar el motor se conservaba el último valor como si fuera actual | Vencimiento de 4 s por métrica y reinicio del enlace a los 60 s | Pruebas E3 y E7 |
 | Firmware | El PID no soportado se publicaba como cero | Campo `capabilities` y valor `false` para combustible | Prueba E8 |
 | App | El historial mostraba cero en lugar de «N/D» | El historial respeta `capabilities` | Pruebas D5 y D10 |
@@ -93,4 +93,4 @@ La retroalimentación de la Unidad 3 señaló problemas de arquitectura, de comp
 | Operación | El despliegue dependía de pasos manuales | Scripts idempotentes que conservan el secreto existente | `codigo/aws/deploy_api.py` |
 | Distribución | La aplicación nueva reemplazaba a la anterior | `applicationId com.example.u4` para convivir con la versión previa | Prueba D1 |
 
-Todas las correcciones fueron verificadas con evidencia reproducible: registros de compilación, capturas del monitor serie, respuestas HTTP y capturas de pantalla del emulador. El detalle de cada prueba se encuentra en `docs/PRUEBAS.md`, y la bitácora del proceso en `PROGRESO.md`.
+Todas las correcciones fueron verificadas con evidencia reproducible: registros de compilación, capturas del monitor serie, respuestas HTTP y capturas de pantalla del emulador. El detalle de cada prueba se encuentra en `docs/PRUEBAS.txt`, y la bitácora del proceso en `PROGRESO.txt`.

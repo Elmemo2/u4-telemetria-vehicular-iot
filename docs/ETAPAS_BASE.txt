@@ -4,7 +4,7 @@
 > la migración a U4. Los nombres `eva3`, `esp32-eva3-01`, `eva3_telemetry` y
 > `eva3-api` corresponden al prototipo base; en U4 se renombraron a `u4`,
 > `esp32-u4-01`, `u4_telemetry` y `u4-api`. La continuidad académica está en
-> `PROGRESO.md` (ETAPA 5 en adelante).
+> `PROGRESO.txt` (ETAPA 5 en adelante).
 
 ---
 
@@ -181,7 +181,7 @@ Restricciones relevantes:
 
 **Conclusión:** el plan serverless es viable con `LabRole`. Queda solo una prueba de humo en la Etapa 3 (crear la regla IoT real y verificar que escribe en DynamoDB); no bloquea la Etapa 1.
 
-Guía de comprobación runtime (opcional): `docs/VERIFICAR_AWS_ACADEMY.md`.
+Guía de comprobación runtime (opcional): `docs/VERIFICAR_AWS_ACADEMY.txt`.
 
 ### 0.9 Hardware confirmado
 
@@ -640,10 +640,10 @@ ELM327 (Bluetooth) -> ObdSnapshot -> telemetry_json (contrato + HMAC)
 | `esp32/platformio.ini` | Entorno `stage3` y `board_build.embed_txtfiles` |
 | `esp32/certs/root-ca.pem` | CA raíz de Amazon (pública) |
 | `esp32/certs/device.crt.pem` / `device.key.pem` | Certificado del thing (ignorados por Git) |
-| `esp32/certs/README.md` | Cómo generar y colocar los certificados |
+| `esp32/certs/README.txt` | Cómo generar y colocar los certificados |
 | `aws/setup_esp32_thing.py` | Crea política, thing y certificado con boto3 |
-| `aws/README.md` | Sección 7 con el procedimiento |
-| `esp32/README.md` | Sección de la Etapa 3 |
+| `aws/README.txt` | Sección 7 con el procedimiento |
+| `esp32/README.txt` | Sección de la Etapa 3 |
 
 ### 3.4 Detalles del contrato y del transporte
 

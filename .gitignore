@@ -10,7 +10,7 @@ local.properties
 *.key
 *.crt
 codigo/esp32/certs/*
-!codigo/esp32/certs/README.md
+!codigo/esp32/certs/README.txt
 
 # Documentos de referencia del profesor (no se publican)
 informe/referencia/
